@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة الإسعاف الذكية | مراقبة القلب والفرز الطبي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-light: #f2f8fc;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --accent: #0d9488;
+      --danger: #e11d48;
+      --warning: #d97706;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #dbeafe;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-light);
+      /* خلفية طبية فاتحة توحي بالصحة والإسعاف */
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(2, 132, 199, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(13, 148, 136, 0.08) 0%, transparent 40%),
+        url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 30h20v20h20v20H70v20H50V70H30V50h20V30z' fill='%230284c7' fill-opacity='0.04'/%3E%3Cpath d='M0 100h25l8-18 10 30 8-12h69' stroke='%230d9488' stroke-width='2' stroke-opacity='0.08' fill='none'/%3E%3C/svg%3E");
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%);
+      border-bottom: 2px solid #bae6fd;
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 24px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0c4a6e;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #b91c1c;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-badge.connected {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    button {
+      border: none;
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-connect {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+    }
+
+    .btn-connect:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-disconnect {
+      background: #ffe4e6;
+      color: var(--danger);
+    }
+
+    .btn-disconnect:hover {
+      background: #fecdd3;
+    }
+
+    .btn-demo {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .btn-demo:hover {
+      background: #99f6e4;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+      backdrop-filter: blur(8px);
+    }
+
+    .top-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .top-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      text-align: center;
+      padding: 24px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    .metric-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0369a1;
+      margin-bottom: 10px;
+    }
+
+    .metric-value {
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .metric-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .ai-box {
+      border-right: 6px solid var(--primary);
+      background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+      margin-bottom: 20px;
+    }
+
+    .ai-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .ai-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0c4a6e;
+    }
+
+    .scenario-tag {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ai-lines p {
+      margin: 8px 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+      padding: 8px 12px;
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .chart-wrapper {
+      height: 300px;
+      position: relative;
+    }
+
+    .serial-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .serial-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .serial-log {
+      flex: 1;
+      min-height: 460px;
+      max-height: 600px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      direction: ltr;
+      text-align: left;
+      color: #0f172a;
+    }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .btn-clear {
+      padding: 4px 10px;
+      font-size: 12px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🚑</div>
+      <div>
+        <h1>منصة الإسعاف الذكية للمراقبة القلبية</h1>
+        <p>نظام الفرز السريع ومراقبة مؤشرات القلب داخل سيارة الإسعاف والطوارئ</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span id="btStatus" class="status-badge">
+        <span class="status-dot"></span>
+        غير متصل بالبلوتوث
+      </span>
+      <button class="btn-connect" onclick="connectBluetooth()">🔗 اتصال بالبلوتوث</button>
+      <button class="btn-disconnect" onclick="disconnectBluetooth()">✖ قطع الاتصال</button>
+      <button class="btn-demo" onclick="toggleDemo()">▶ محاكاة تجريبية</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- القسم الرئيسي -->
+    <div>
+      <div class="top-metrics">
+        <!-- مربع هيرت رايت (قراءة الماكس الافتراضية 85-97%) -->
+        <div class="card metric-card">
+          <div class="metric-title">هيرت رايت</div>
+          <div id="maxValue" class="metric-value">--</div>
+          <div class="metric-sub">نسبة مئوية متزامنة مع قراءة الـ ECG</div>
+        </div>
+
+        <!-- مربع نسبة حساس ECG -->
+        <div class="card metric-card">
+          <div class="metric-title">نسبة قراءة حساس ECG</div>
+          <div id="ecgPercent" class="metric-value">0%</div>
+          <div id="ecgRawText" class="metric-sub">القيمة الخام: 0 | حالة الأقطاب: مفصولة</div>
+        </div>
+      </div>
+
+      <!-- مربع AI Message -->
+      <div class="card ai-box">
+        <div class="ai-header">
+          <div class="ai-title">AI Message</div>
+          <span id="scenarioBadge" class="scenario-tag">في انتظار قراءة الحساس</span>
+        </div>
+        <div class="ai-lines">
+          <p id="aiLine1">يرجى توصيل الجهاز بالبلوتوث أو تشغيل المحاكاة لبدء تحليل حالة المريض.</p>
+          <p id="aiLine2">سيتم تحديد مدى احتياج المريض للعمليات أو العناية المركزة وأقصى وقت انتظار في الطوارئ تلقائياً.</p>
+          <p id="aiLine3">أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار في جميع القرارات الطبية الحرجة.</p>
+        </div>
+      </div>
+
+      <!-- الجراف -->
+      <div class="card">
+        <div class="ai-header">
+          <div class="ai-title">الرسم البياني المباشر (ECG & MAX)</div>
+          <span class="scenario-tag">تحديث لحظي</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="liveChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- شاشة السيريال الجانبية -->
+    <aside class="card serial-panel">
+      <div class="serial-header">
+        <strong style="color:#0c4a6e;">شاشة السيريال (Serial)</strong>
+        <button class="btn-clear" onclick="clearLog()">مسح</button>
+      </div>
+      <div id="serialLog" class="serial-log">
+        <div class="log-entry">System Ready. Waiting for Bluetooth connection...</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    وحدة المتابعة الطبية الذكية – دعم قرار الطوارئ والفرز داخل الإسعاف
+  </footer>
+
+  <script>
+    // -----------------------------------------
+    // 50 سيناريو طبي لرسائل AI Message (3 جمل لكل سيناريو)
+    // -----------------------------------------
+    const scenarios = [
+      ["الحالة حرجة جداً وتحتاج تدخلاً جراحياً فورياً خلال 10 دقائق من الوصول.", "تحتاج عناية مركزة فائقة ولا يمكن انتظارها في الطوارئ (الحد الأقصى 5 دقائق).", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتجهيز غرفة العمليات فوراً."],
+      ["اضطراب شديد في النبض يتطلب تقييماً جراحياً عاجلاً خلال 15 دقيقة.", "المريض بحاجة لعناية مركزة ولا يتحمل الانتظار أكثر من 10 دقائق في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإبلاغ فريق التخدير."],
+      ["إشارة القلب غير مستقرة بشكل ملحوظ وقد تحتاج عملية خلال 20 دقيقة.", "يلزم دخول وحدة العناية المركزة بأقصى مهلة انتظار 15 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة العلامات الحيوية باستمرار."],
+      ["يوجد مؤشر إجهاد قلبي مرتفع يتطلب فحصاً للتدخل الجراحي خلال 25 دقيقة.", "يفضل توفير سرير عناية مركزة، وأقصى انتظار مسموح في الطوارئ 15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإجراء رسم قلب تشخيصي كامل."],
+      ["اضطراب متكرر في الموجة، قد تستدعي الحالة تدخلاً خلال 30 دقيقة.", "الحالة تحتاج متابعة عناية مركزة، وأقصى انتظار في الطوارئ 20 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوفير الأكسجين الاحتياطي."],
+      ["قراءة ECG مرتفعة وتنذر باحتمال تدخل جراحي خلال 35 دقيقة.", "ينصح بالتجهيز للعناية المركزة، مع انتظار لا يتجاوز 20 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراجعة التاريخ المرضي للمصاب."],
+      ["تذبذب قلبي واضح يتطلب قراراً جراحياً محتملاً خلال 40 دقيقة.", "تحتاج مراقبة قريبة بالعناية، وأقصى وقت انتظار في الطوارئ 25 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل إعطاء أي مهدئات."],
+      ["مؤشرات إجهاد حاد قد تفرض دخول العمليات خلال 45 دقيقة.", "ينصح بإبقاء المريض تحت رعاية مكثفة بانتظار أقصاه 25 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتأمين خط وريدي مباشر."],
+      ["نمط الإشارة يستدعي تحضيراً احتياطياً لعملية خلال 50 دقيقة.", "الحالة حرجة نسبياً وتحتمل الانتظار في الطوارئ حتى 30 دقيقة كحد أقصى.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتكرار القياس كل دقيقتين."],
+      ["قراءة متقلبة تستوجب العرض على جراح قلب خلال ساعة واحدة.", "قد تحتاج عناية مركزة، والحد الأقصى للانتظار في الطوارئ 30 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوثيق التغيرات اللحظية."],
+      ["عدم انتظام متوسط الشدة، احتمال الحاجة لعملية خلال ساعة و10 دقائق.", "يفضل إيداعها بغرفة الملاحظة الحرجة بانتظار أقصاه 35 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة ضغط الدم."],
+      ["إشارة تحتاج تقييماً تخصصياً لتحديد موعد عملية خلال ساعة و15 دقيقة.", "تحتاج عناية متوسطة إلى مركزة، وأقصى انتظار 35 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإعداد تقرير الإسعاف المبدئي."],
+      ["ارتفاع نسبي في تذبذب النبض مع احتمال تدخل خلال ساعة و20 دقيقة.", "يلزم متابعة مستمرة، والانتظار في الطوارئ لا يتجاوز 40 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار واستدعاء طبيب الطوارئ المناوب."],
+      ["اضطراب طفيف إلى متوسط، قد يتطلب إجراءً طبياً خلال ساعة ونصف.", "لا تشترط عناية فائقة حالياً لكن أقصى انتظار 40 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومتابعة استجابة المريض."],
+      ["الحالة تظهر إجهاداً يمكن التعامل معه قبل قرار عملية خلال ساعة و45 دقيقة.", "ينصح بمراقبة قريبة، وأقصى وقت انتظار في الطوارئ 45 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإعادة فحص الأقطاب."],
+      ["تغيرات دورية في رسم القلب قد تتطلب قسطرة أو عملية خلال ساعتين.", "المريض يحتاج ملاحظة لصيقة بانتظار أقصاه 45 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراجعة الأدوية الحالية."],
+      ["مؤشرات متوسطة لا تتطلب عملية فورية، والتقييم الجراحي خلال ساعتين.", "لا تحتاج عناية مركزة فورية لكن لا يفضل تأخيرها أكثر من 50 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وطمأنة المريض لتقليل التوتر."],
+      ["حالة متوسطة الاستقرار، قد تحتاج إجراءً وقائياً خلال ساعتين ونصف.", "ينصح بالملاحظة في الطوارئ بحد أقصى 55 دقيقة قبل الفحص الشامل.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار واستكمال التحاليل الأولية."],
+      ["قراءة ECG مقبولة مع تذبذب بسيط، لا حاجة لعملية خلال الساعات الأولى.", "لا تحتاج عناية مركزة حالياً، وأقصى انتظار في الطوارئ ساعة واحدة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتدوين القراءات الأساسية."],
+      ["مؤشرات الإشارة مستقرة نسبياً ولا توجد دلائل حالية لعملية عاجلة.", "تحتاج متابعة روتينية في الطوارئ بحد أقصى ساعة و10 دقائق.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار والاستمرار في المراقبة."],
+      ["النبض يميل للاستقرار ولا يتطلب تدخلاً جراحياً في الوقت الحالي.", "لا داعي للعناية المركزة ويمكن الانتظار في الطوارئ حتى ساعة و15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار عند وصول سيارة الإسعاف."],
+      ["تسارع بسيط بسبب القلق أو الحركة، لا مؤشر لعملية حالية.", "توضع تحت الملاحظة العادية بانتظار أقصاه ساعة و20 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإعادة القياس في وضع السكون."],
+      ["قراءة شبه منتظمة ولا تستدعي دخول غرفة العمليات.", "ليست حالة عناية مركزة ويمكنها الانتظار ساعة ونصف في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وفحص درجة الحرارة والضغط."],
+      ["مؤشرات القلب ضمن النطاق المقبول مبدئياً دون حاجة لعملية.", "حالة مستقرة تتحمل الانتظار في الطوارئ حتى ساعة و40 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار للاستشارة الروتينية."],
+      ["إشارة جيدة ومستقرة ولا تشير لأي خطر جراحي قريب.", "لا تتطلب عناية مركزة وأقصى انتظار مريح في الطوارئ ساعتان.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل اتخاذ قرار المغادرة."],
+      ["الحالة تحتاج متابعة فقط لاحتمال تطور أعراض خلال 12 دقيقة إن ساءت.", "تحضير وقائي لوحدة الطوارئ الحرجة مع انتظار أقصاه 15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإبقاء جهاز الصدمات قريباً."],
+      ["ملاحظة انخفاض حاد في الإشارة قد يستدعي تدخلاً خلال 18 دقيقة.", "تستوجب متابعة عناية مركزة مع انتظار أقصاه 12 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار والتأكد من عدم فصل الأقطاب."],
+      ["تم رصد قفزات سريعة متتالية قد تتطلب إجراءً خلال 22 دقيقة.", "يلزم دخول سريع لوحدة الملاحظة الحرجة بانتظار أقصاه 18 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وقياس نسبة الأكسجين يدوياً."],
+      ["إيقاع القلب يظهر عدم تجانس واضح، احتمال عملية خلال 28 دقيقة.", "ينصح بالعناية المركزة المؤقتة، وأقصى انتظار 20 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإرسال التقرير للمستشفى."],
+      ["مؤشرات ضغط قلبي متوسطة قد تستوجب فحصاً جراحياً خلال 32 دقيقة.", "تحتاج إشرافاً طبياً مباشراً بانتظار أقصاه 22 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراجعة الأعراض المصاحبة."],
+      ["تغيرات متلاحقة في القراءة تستدعي التجهيز لقرار خلال 38 دقيقة.", "ينصح بمراقبة عناية متوسطة بانتظار أقصاه 28 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتهدئة المريض."],
+      ["إشارة غير منتظمة جزئياً، قد تحتاج عملية خلال 42 دقيقة.", "لا يفضل الانتظار أكثر من 30 دقيقة في الطوارئ دون تقييم طبيب.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتثبيت أقطاب الحساس جيداً."],
+      ["حالة متقلبة تستلزم تقييماً مستمراً لاحتمال عملية خلال 48 دقيقة.", "تحتاج عناية مراقبة وأقصى انتظار مسموح 32 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة التنفس."],
+      ["ارتفاع ملحوظ عن المعدل المعتاد قد يتطلب تدخلاً خلال 55 دقيقة.", "مراقبة ضرورية في الطوارئ بحد أقصى 35 دقيقة قبل العرض على الطبيب.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوثيق وقت بدء الأعراض."],
+      ["نمط ECG يوضح إرهاقاً قلبياً مع احتمال تدخل خلال ساعة و5 دقائق.", "يفضل تجهيز سرير ملاحظة عاجلة بانتظار أقصاه 38 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومقارنة القراءات."],
+      ["قراءة تحتاج متابعة دقيقة لاحتمال إجراء علاجي خلال ساعة و25 دقيقة.", "ليست عناية فائقة حالياً وأقصى انتظار 42 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإجراء فحص سريري شامل."],
+      ["اضطراب خفيف مستمر قد يناقش قراره الطبي خلال ساعة و40 دقيقة.", "حالة متوسطة تتحمل الانتظار حتى 48 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوفير وضع جلوس مريح."],
+      ["مؤشر مستقر مبدئياً مع وجود ذبذبات بسيطة غير جراحية.", "تحتاج متابعة عادية في الطوارئ بحد أقصى 50 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتكرار الفحص بعد 5 دقائق."],
+      ["الحالة لا تبدو جراحية، التقييم الروتيني يكفي خلال ساعتين.", "لا تحتاج عناية مركزة، وأقصى انتظار مقترح ساعة واحدة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار لاستكمال الملف الطبي."],
+      ["إيقاع القلب طبيعي تقريباً ولا داعي للقلق من عملية.", "يمكنها الانتظار بهدوء في الطوارئ حتى ساعة و15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار للتأكيد النهائي."],
+      ["تحسن واضح في انتظام الإشارة دون مؤشرات تدخل جراحي.", "لا تحتاج عناية مركزة، وأقصى وقت انتظار ساعة و25 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة الراحة العامة."],
+      ["استقرار جيد في القراءة مع انخفاض التذبذبات الحادة.", "حالة منخفضة الخطورة تتحمل الانتظار ساعة و35 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل أي إجراء إضافي."],
+      ["مؤشرات حيوية متوازنة تماماً ولا توجد حاجة لعمليات.", "لا يلزم إدخالها العناية، ويمكنها الانتظار ساعة و45 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار لاستكمال الفحص."],
+      ["حالة طبيعية ومستقرة حسب القراءة الحالية لحساس القلب.", "وضع آمن، أقصى انتظار مريح في الطوارئ يصل إلى ساعتين.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار للتأكد من عدم وجود أعراض خفية."],
+      ["إشارة نقية ومنتظمة تدل على عدم وجود خطر جراحي حالياً.", "لا تحتاج عناية مركزة ويمكن الانتظار ساعتين في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار واتباع تعليماته."],
+      ["قراءة ECG قوية ومستقرة ولا تستدعي أي تدخل عاجل.", "وضع مستقر تماماً ولا يوجد استعجال في دخول الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار لإصدار التقرير الطبي."],
+      ["مؤشر إيجابي يؤكد انتظام الإشارة القلبية دون اضطراب.", "لا حاجة للعناية المركزة، المتابعة الروتينية كافية.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة الحالة فقط."],
+      ["حالة آمنة مبدئياً بناءً على ثبات القراءات الحالية.", "يمكنها الانتظار في قسم الاستقبال العادي دون ضغط زمني.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار عند الاستلام."],
+      ["انتظام تام في البيانات المرسلة من حساس القلب.", "لا توجد علامات خطورة أو حاجة لعناية مركزة أو عمليات.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار كإجراء طبي أساسي."],
+      ["قراءة مثالية ومستقرة تدعم الاطمئنان المبدئي على المريض.", "الحالة لا تحتاج عمليات ويمكن متابعتها روتينياً في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل إنهاء الملاحظة."]
+    ];
+
+    // -----------------------------------------
+    // إعداد الرسم البياني (Chart.js)
+    // -----------------------------------------
+    const ctx = document.getElementById('liveChart').getContext('2d');
+    const maxPoints = 30;
+    const liveChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: Array(maxPoints).fill(''),
+        datasets: [
+          {
+            label: 'نسبة ECG (%)',
+            data: Array(maxPoints).fill(0),
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.1)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            pointRadius: 0
+          },
+          {
+            label: 'هيرت رايت / MAX (%)',
+            data: Array(maxPoints).fill(null),
+            borderColor: '#0d9488',
+            backgroundColor: 'rgba(13, 148, 136, 0.08)',
+            borderWidth: 2.5,
+            tension: 0.3,
+            fill: false,
+            pointRadius: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            grid: { color: '#e2e8f0' }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
+      }
+    });
+
+    // -----------------------------------------
+    // منطق قراءة MAX الافتراضية (85 إلى 97 ثم الاستقرار)
+    // -----------------------------------------
+    let ecgActive = false;
+    let maxFluctuationCount = 0;
+    let maxStableValue = null;
+    let currentMaxDisplay = null;
+    let lastScenarioIdx = -1;
+
+    function updateFakeMax(isActive) {
+      const maxEl = document.getElementById('maxValue');
+      if (!isActive) {
+        // مسح القراءة فوراً عند توقف ECG
+        ecgActive = false;
+        maxFluctuationCount = 0;
+        maxStableValue = null;
+        currentMaxDisplay = null;
+        maxEl.textContent = '--';
+        return null;
+      }
+
+      if (!ecgActive) {
+        // بداية قراءة جديدة
+        ecgActive = true;
+        maxFluctuationCount = 0;
+        maxStableValue = Math.floor(Math.random() * (97 - 85 + 1)) + 85;
+      }
+
+      if (maxFluctuationCount < 8) {
+        // يقلب بين 85 و 97
+        currentMaxDisplay = Math.floor(Math.random() * (97 - 85 + 1)) + 85;
+        maxFluctuationCount++;
+      } else {
+        // يستقر على الرقم
+        currentMaxDisplay = maxStableValue;
+      }
+
+      maxEl.textContent = currentMaxDisplay + '%';
+      return currentMaxDisplay;
+    }
+
+    function updateAI(ecgPct, isActive) {
+      const badge = document.getElementById('scenarioBadge');
+      const l1 = document.getElementById('aiLine1');
+      const l2 = document.getElementById('aiLine2');
+      const l3 = document.getElementById('aiLine3');
+
+      if (!isActive) {
+        badge.textContent = 'في انتظار قراءة الحساس';
+        l1.textContent = 'توقفت قراءة حساس ECG حالياً، وتم مسح قراءة الهيرت رايت مؤقتاً.';
+        l2.textContent = 'يرجى التأكد من توصيل الأقطاب بالـ مريض لبدء تحليل السيناريو الطبي.';
+        l3.textContent = 'أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار في جميع القرارات الطبية الحرجة.';
+        return;
+      }
+
+      // اختيار سيناريو من الـ 50 بناءً على نسبة الـ ECG
+      const idx = Math.min(49, Math.max(0, Math.floor((ecgPct / 100) * 50)));
+      if (idx !== lastScenarioIdx) {
+        lastScenarioIdx = idx;
+        badge.textContent = `سيناريو رقم ${idx + 1} من 50`;
+        l1.textContent = scenarios[idx][0];
+        l2.textContent = scenarios[idx][1];
+        l3.textContent = scenarios[idx][2];
+      }
+    }
+
+    function appendSerial(text) {
+      const log = document.getElementById('serialLog');
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+      log.appendChild(div);
+      if (log.children.length > 80) log.removeChild(log.firstChild);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById('serialLog').innerHTML = '';
+    }
+
+    function handleIncomingData(rawLine) {
+      appendSerial(rawLine);
+
+      // توقع صيغة: ECG:1800,LeadOff:0,IR:55000,BPM:78.0,AvgBPM:76
+      let ecgRaw = 0;
+      let leadOff = 1;
+
+      const ecgMatch = rawLine.match(/ECG:(\d+)/i);
+      const leadMatch = rawLine.match(/LeadOff:(\d+)/i);
+
+      if (ecgMatch) ecgRaw = parseInt(ecgMatch[1], 10);
+      if (leadMatch) leadOff = parseInt(leadMatch[1], 10);
+
+      // تحويل قيمة ADC الخاصة بـ STM32 (0 - 4095) إلى نسبة مئوية
+      const isReading = (leadOff === 0 && ecgRaw > 20);
+      const ecgPct = isReading ? Math.min(100, Math.round((ecgRaw / 4095) * 100)) : 0;
+
+      document.getElementById('ecgPercent').textContent = ecgPct + '%';
+      document.getElementById('ecgRawText').textContent =
+        `القيمة الخام: ${ecgRaw} | حالة الأقطاب: ${leadOff === 0 ? 'متصلة' : 'مفصولة'}`;
+
+      const maxPct = updateFakeMax(isReading);
+      updateAI(ecgPct, isReading);
+
+      // تحديث الجراف
+      liveChart.data.datasets[0].data.push(ecgPct);
+      liveChart.data.datasets[0].data.shift();
+      liveChart.data.datasets[1].data.push(maxPct);
+      liveChart.data.datasets[1].data.shift();
+      liveChart.update();
+    }
+
+    // -----------------------------------------
+    // اتصال Web Bluetooth API
+    // -----------------------------------------
+    let bluetoothDevice = null;
+    let rxCharacteristic = null;
+    let dataBuffer = '';
+
+    // خدمات UART القياسية لموديولات البلوتوث BLE (مثل HM-10 / ESP32 / Nordic UART)
+    const UART_SERVICES = [
+      '0000ffe0-0000-1000-8000-00805f9b34fb',
+      '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
+    ];
+
+    function setBtStatus(connected, name = '') {
+      const el = document.getElementById('btStatus');
+      if (connected) {
+        el.className = 'status-badge connected';
+        el.innerHTML = `<span class="status-dot"></span> متصل بـ: ${name || 'جهاز بلوتوث'}`;
+      } else {
+        el.className = 'status-badge';
+        el.innerHTML = `<span class="status-dot"></span> غير متصل بالبلوتوث`;
+      }
+    }
+
+    async function connectBluetooth() {
+      if (!navigator.bluetooth) {
+        alert('متصفحك لا يدعم Web Bluetooth. يرجى استخدام Chrome أو Edge على الكمبيوتر أو الأندرويد.');
+        return;
+      }
+      try {
+        stopDemo();
+        appendSerial('Opening Bluetooth device chooser...');
+        bluetoothDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: UART_SERVICES
+        });
+
+        bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+        appendSerial(`Connecting to ${bluetoothDevice.name || 'device'}...`);
+
+        const server = await bluetoothDevice.gatt.connect();
+        let serviceFound = null;
+
+        for (const uuid of UART_SERVICES) {
+          try {
+            serviceFound = await server.getPrimaryService(uuid);
+            break;
+          } catch (e) {}
+        }
+
+        if (!serviceFound) {
+          setBtStatus(true, bluetoothDevice.name);
+          appendSerial('Connected! Waiting for compatible UART characteristic...');
+          return;
+        }
+
+        const chars = await serviceFound.getCharacteristics();
+        for (const c of chars) {
+          if (c.properties.notify) {
+            rxCharacteristic = c;
+            await rxCharacteristic.startNotifications();
+            rxCharacteristic.addEventListener('characteristicvaluechanged', onDataReceived);
+            break;
+          }
+        }
+
+        setBtStatus(true, bluetoothDevice.name);
+        appendSerial('Bluetooth Connected! Waiting for sensor data...');
+      } catch (err) {
+        appendSerial('BT Error: ' + err.message);
+      }
+    }
+
+    function onDataReceived(event) {
+      const decoder = new TextDecoder('utf-8');
+      dataBuffer += decoder.decode(event.target.value);
+      const lines = dataBuffer.split('\n');
+      dataBuffer = lines.pop();
+      lines.forEach(line => {
+        const clean = line.trim();
+        if (clean) handleIncomingData(clean);
+      });
+    }
+
+    function disconnectBluetooth() {
+      stopDemo();
+      if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+        bluetoothDevice.gatt.disconnect();
+      }
+      onDisconnected();
+    }
+
+    function onDisconnected() {
+      setBtStatus(false);
+      updateFakeMax(false);
+      updateAI(0, false);
+      appendSerial('Bluetooth disconnected.');
+    }
+
+    // -----------------------------------------
+    // وضع المحاكاة التجريبية (للاختبار بدون هاردوير)
+    // -----------------------------------------
+    let demoTimer = null;
+    function toggleDemo() {
+      if (demoTimer) {
+        stopDemo();
+      } else {
+        setBtStatus(true, 'محاكاة تجريبية');
+        appendSerial('Demo mode started...');
+        demoTimer = setInterval(() => {
+          const fakeEcg = Math.floor(Math.random() * 3200) + 600;
+          handleIncomingData(`ECG:${fakeEcg},LeadOff:0,IR:61200,BPM:82.0,AvgBPM:80`);
+        }, 500);
+      }
+    }
+
+    function stopDemo() {
+      if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+        setBtStatus(false);
+        updateFakeMax(false);
+        updateAI(0, false);
+        appendSerial('Demo mode stopped.');
+      }
+    }
+  </script>
+</body>
+</html>
