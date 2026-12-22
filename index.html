@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة الإسعاف الذكية | مراقبة القلب والفرز الطبي</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <title>Smart Ambulance Platform | Cardiac Monitoring & Triage</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -14,7 +14,6 @@
       --primary-dark: #0369a1;
       --accent: #0d9488;
       --danger: #e11d48;
-      --warning: #d97706;
       --text-main: #0f172a;
       --text-muted: #475569;
       --border: #dbeafe;
@@ -22,18 +21,18 @@
 
     * {
       box-sizing: border-box;
-      font-family: 'Cairo', sans-serif;
+      font-family: 'Inter', sans-serif;
     }
 
     body {
       margin: 0;
       padding: 0;
       background-color: var(--bg-light);
-      /* خلفية طبية فاتحة توحي بالصحة والإسعاف */
+      /* Light medical, ambulance, and nursing-inspired background */
       background-image:
-        radial-gradient(circle at 10% 20%, rgba(2, 132, 199, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(13, 148, 136, 0.08) 0%, transparent 40%),
-        url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 30h20v20h20v20H70v20H50V70H30V50h20V30z' fill='%230284c7' fill-opacity='0.04'/%3E%3Cpath d='M0 100h25l8-18 10 30 8-12h69' stroke='%230d9488' stroke-width='2' stroke-opacity='0.08' fill='none'/%3E%3C/svg%3E");
+        linear-gradient(180deg, rgba(242, 248, 252, 0.92) 0%, rgba(224, 242, 254, 0.88) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%230284c7' stroke-opacity='0.14' stroke-width='2'%3E%3Cpath d='M36 62h24v24h24v24H60v24H36v-24H12V86h24z'/%3E%3Ccircle cx='165' cy='58' r='14'/%3E%3Cpath d='M145 96c0-10 9-18 20-18s20 8 20 18v28h-40z'/%3E%3Cpath d='M165 84v18M156 93h18' stroke='%230d9488' stroke-opacity='0.22'/%3E%3Crect x='110' y='158' width='86' height='34' rx='8'/%3E%3Ccircle cx='130' cy='196' r='9'/%3E%3Ccircle cx='176' cy='196' r='9'/%3E%3Cpath d='M124 175h20M134 165v20' stroke='%23e11d48' stroke-opacity='0.2'/%3E%3Cpath d='M12 176h28l9-18 11 32 9-14h30' stroke='%230d9488' stroke-opacity='0.2'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: auto, 220px 220px;
       color: var(--text-main);
       min-height: 100vh;
     }
@@ -229,7 +228,7 @@
     }
 
     .ai-box {
-      border-right: 6px solid var(--primary);
+      border-left: 6px solid var(--primary);
       background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
       margin-bottom: 20px;
     }
@@ -239,6 +238,8 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .ai-title {
@@ -294,7 +295,7 @@
       border: 1px solid #cbd5e1;
       border-radius: 12px;
       padding: 12px;
-      font-family: monospace;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
       direction: ltr;
       text-align: left;
@@ -327,59 +328,58 @@
     <div class="brand">
       <div class="brand-icon">🚑</div>
       <div>
-        <h1>منصة الإسعاف الذكية للمراقبة القلبية</h1>
-        <p>نظام الفرز السريع ومراقبة مؤشرات القلب داخل سيارة الإسعاف والطوارئ</p>
+        <h1>Smart Ambulance Cardiac Monitoring Platform</h1>
+        <p>Rapid triage and live ECG/MAX telemetry for ambulance and ER nursing teams</p>
       </div>
     </div>
 
     <div class="controls">
       <span id="btStatus" class="status-badge">
         <span class="status-dot"></span>
-        غير متصل بالبلوتوث
+        Bluetooth Disconnected
       </span>
-      <button class="btn-connect" onclick="connectBluetooth()">🔗 اتصال بالبلوتوث</button>
-      <button class="btn-disconnect" onclick="disconnectBluetooth()">✖ قطع الاتصال</button>
-      <button class="btn-demo" onclick="toggleDemo()">▶ محاكاة تجريبية</button>
+      <button class="btn-connect" onclick="connectBluetooth()">Connect Bluetooth</button>
+      <button class="btn-disconnect" onclick="disconnectBluetooth()">Disconnect</button>
+      <button class="btn-demo" onclick="toggleDemo()">Demo Mode</button>
     </div>
   </header>
 
   <main class="container">
-    <!-- القسم الرئيسي -->
     <div>
       <div class="top-metrics">
-        <!-- مربع هيرت رايت (قراءة الماكس الافتراضية 85-97%) -->
+        <!-- Heart Rate (simulated 85-97% synced with active ECG) -->
         <div class="card metric-card">
-          <div class="metric-title">هيرت رايت</div>
+          <div class="metric-title">Heart Rate</div>
           <div id="maxValue" class="metric-value">--</div>
-          <div class="metric-sub">نسبة مئوية متزامنة مع قراءة الـ ECG</div>
+          <div class="metric-sub">Percentage synced with active ECG stream</div>
         </div>
 
-        <!-- مربع نسبة حساس ECG -->
+        <!-- ECG Percentage -->
         <div class="card metric-card">
-          <div class="metric-title">نسبة قراءة حساس ECG</div>
+          <div class="metric-title">ECG Sensor Percentage</div>
           <div id="ecgPercent" class="metric-value">0%</div>
-          <div id="ecgRawText" class="metric-sub">القيمة الخام: 0 | حالة الأقطاب: مفصولة</div>
+          <div id="ecgRawText" class="metric-sub">Raw: 0 | Leads: Disconnected</div>
         </div>
       </div>
 
-      <!-- مربع AI Message -->
+      <!-- AI Message -->
       <div class="card ai-box">
         <div class="ai-header">
           <div class="ai-title">AI Message</div>
-          <span id="scenarioBadge" class="scenario-tag">في انتظار قراءة الحساس</span>
+          <span id="scenarioBadge" class="scenario-tag">Waiting for sensor input</span>
         </div>
         <div class="ai-lines">
-          <p id="aiLine1">يرجى توصيل الجهاز بالبلوتوث أو تشغيل المحاكاة لبدء تحليل حالة المريض.</p>
-          <p id="aiLine2">سيتم تحديد مدى احتياج المريض للعمليات أو العناية المركزة وأقصى وقت انتظار في الطوارئ تلقائياً.</p>
-          <p id="aiLine3">أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار في جميع القرارات الطبية الحرجة.</p>
+          <p id="aiLine1">Connect via Bluetooth or start Demo Mode to analyze patient status.</p>
+          <p id="aiLine2">Surgery timing, ICU requirement, and maximum ER wait time will update automatically.</p>
+          <p id="aiLine3">I recommend taking the attending physician's opinion into consideration for all clinical decisions.</p>
         </div>
       </div>
 
-      <!-- الجراف -->
+      <!-- Live Chart -->
       <div class="card">
         <div class="ai-header">
-          <div class="ai-title">الرسم البياني المباشر (ECG & MAX)</div>
-          <span class="scenario-tag">تحديث لحظي</span>
+          <div class="ai-title">Live Graph (ECG & MAX)</div>
+          <span class="scenario-tag">Real-time stream</span>
         </div>
         <div class="chart-wrapper">
           <canvas id="liveChart"></canvas>
@@ -387,11 +387,11 @@
       </div>
     </div>
 
-    <!-- شاشة السيريال الجانبية -->
+    <!-- Side Serial Monitor -->
     <aside class="card serial-panel">
       <div class="serial-header">
-        <strong style="color:#0c4a6e;">شاشة السيريال (Serial)</strong>
-        <button class="btn-clear" onclick="clearLog()">مسح</button>
+        <strong style="color:#0c4a6e;">Serial Monitor</strong>
+        <button class="btn-clear" onclick="clearLog()">Clear</button>
       </div>
       <div id="serialLog" class="serial-log">
         <div class="log-entry">System Ready. Waiting for Bluetooth connection...</div>
@@ -400,69 +400,65 @@
   </main>
 
   <footer>
-    وحدة المتابعة الطبية الذكية – دعم قرار الطوارئ والفرز داخل الإسعاف
+    Smart Medical Telemetry Unit – Ambulance & Emergency Triage Support
   </footer>
 
   <script>
-    // -----------------------------------------
-    // 50 سيناريو طبي لرسائل AI Message (3 جمل لكل سيناريو)
-    // -----------------------------------------
+    // 50 clinical scenarios for AI Message (3 lines each)
     const scenarios = [
-      ["الحالة حرجة جداً وتحتاج تدخلاً جراحياً فورياً خلال 10 دقائق من الوصول.", "تحتاج عناية مركزة فائقة ولا يمكن انتظارها في الطوارئ (الحد الأقصى 5 دقائق).", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتجهيز غرفة العمليات فوراً."],
-      ["اضطراب شديد في النبض يتطلب تقييماً جراحياً عاجلاً خلال 15 دقيقة.", "المريض بحاجة لعناية مركزة ولا يتحمل الانتظار أكثر من 10 دقائق في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإبلاغ فريق التخدير."],
-      ["إشارة القلب غير مستقرة بشكل ملحوظ وقد تحتاج عملية خلال 20 دقيقة.", "يلزم دخول وحدة العناية المركزة بأقصى مهلة انتظار 15 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة العلامات الحيوية باستمرار."],
-      ["يوجد مؤشر إجهاد قلبي مرتفع يتطلب فحصاً للتدخل الجراحي خلال 25 دقيقة.", "يفضل توفير سرير عناية مركزة، وأقصى انتظار مسموح في الطوارئ 15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإجراء رسم قلب تشخيصي كامل."],
-      ["اضطراب متكرر في الموجة، قد تستدعي الحالة تدخلاً خلال 30 دقيقة.", "الحالة تحتاج متابعة عناية مركزة، وأقصى انتظار في الطوارئ 20 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوفير الأكسجين الاحتياطي."],
-      ["قراءة ECG مرتفعة وتنذر باحتمال تدخل جراحي خلال 35 دقيقة.", "ينصح بالتجهيز للعناية المركزة، مع انتظار لا يتجاوز 20 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراجعة التاريخ المرضي للمصاب."],
-      ["تذبذب قلبي واضح يتطلب قراراً جراحياً محتملاً خلال 40 دقيقة.", "تحتاج مراقبة قريبة بالعناية، وأقصى وقت انتظار في الطوارئ 25 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل إعطاء أي مهدئات."],
-      ["مؤشرات إجهاد حاد قد تفرض دخول العمليات خلال 45 دقيقة.", "ينصح بإبقاء المريض تحت رعاية مكثفة بانتظار أقصاه 25 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتأمين خط وريدي مباشر."],
-      ["نمط الإشارة يستدعي تحضيراً احتياطياً لعملية خلال 50 دقيقة.", "الحالة حرجة نسبياً وتحتمل الانتظار في الطوارئ حتى 30 دقيقة كحد أقصى.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتكرار القياس كل دقيقتين."],
-      ["قراءة متقلبة تستوجب العرض على جراح قلب خلال ساعة واحدة.", "قد تحتاج عناية مركزة، والحد الأقصى للانتظار في الطوارئ 30 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوثيق التغيرات اللحظية."],
-      ["عدم انتظام متوسط الشدة، احتمال الحاجة لعملية خلال ساعة و10 دقائق.", "يفضل إيداعها بغرفة الملاحظة الحرجة بانتظار أقصاه 35 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة ضغط الدم."],
-      ["إشارة تحتاج تقييماً تخصصياً لتحديد موعد عملية خلال ساعة و15 دقيقة.", "تحتاج عناية متوسطة إلى مركزة، وأقصى انتظار 35 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإعداد تقرير الإسعاف المبدئي."],
-      ["ارتفاع نسبي في تذبذب النبض مع احتمال تدخل خلال ساعة و20 دقيقة.", "يلزم متابعة مستمرة، والانتظار في الطوارئ لا يتجاوز 40 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار واستدعاء طبيب الطوارئ المناوب."],
-      ["اضطراب طفيف إلى متوسط، قد يتطلب إجراءً طبياً خلال ساعة ونصف.", "لا تشترط عناية فائقة حالياً لكن أقصى انتظار 40 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومتابعة استجابة المريض."],
-      ["الحالة تظهر إجهاداً يمكن التعامل معه قبل قرار عملية خلال ساعة و45 دقيقة.", "ينصح بمراقبة قريبة، وأقصى وقت انتظار في الطوارئ 45 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإعادة فحص الأقطاب."],
-      ["تغيرات دورية في رسم القلب قد تتطلب قسطرة أو عملية خلال ساعتين.", "المريض يحتاج ملاحظة لصيقة بانتظار أقصاه 45 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراجعة الأدوية الحالية."],
-      ["مؤشرات متوسطة لا تتطلب عملية فورية، والتقييم الجراحي خلال ساعتين.", "لا تحتاج عناية مركزة فورية لكن لا يفضل تأخيرها أكثر من 50 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وطمأنة المريض لتقليل التوتر."],
-      ["حالة متوسطة الاستقرار، قد تحتاج إجراءً وقائياً خلال ساعتين ونصف.", "ينصح بالملاحظة في الطوارئ بحد أقصى 55 دقيقة قبل الفحص الشامل.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار واستكمال التحاليل الأولية."],
-      ["قراءة ECG مقبولة مع تذبذب بسيط، لا حاجة لعملية خلال الساعات الأولى.", "لا تحتاج عناية مركزة حالياً، وأقصى انتظار في الطوارئ ساعة واحدة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتدوين القراءات الأساسية."],
-      ["مؤشرات الإشارة مستقرة نسبياً ولا توجد دلائل حالية لعملية عاجلة.", "تحتاج متابعة روتينية في الطوارئ بحد أقصى ساعة و10 دقائق.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار والاستمرار في المراقبة."],
-      ["النبض يميل للاستقرار ولا يتطلب تدخلاً جراحياً في الوقت الحالي.", "لا داعي للعناية المركزة ويمكن الانتظار في الطوارئ حتى ساعة و15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار عند وصول سيارة الإسعاف."],
-      ["تسارع بسيط بسبب القلق أو الحركة، لا مؤشر لعملية حالية.", "توضع تحت الملاحظة العادية بانتظار أقصاه ساعة و20 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإعادة القياس في وضع السكون."],
-      ["قراءة شبه منتظمة ولا تستدعي دخول غرفة العمليات.", "ليست حالة عناية مركزة ويمكنها الانتظار ساعة ونصف في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وفحص درجة الحرارة والضغط."],
-      ["مؤشرات القلب ضمن النطاق المقبول مبدئياً دون حاجة لعملية.", "حالة مستقرة تتحمل الانتظار في الطوارئ حتى ساعة و40 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار للاستشارة الروتينية."],
-      ["إشارة جيدة ومستقرة ولا تشير لأي خطر جراحي قريب.", "لا تتطلب عناية مركزة وأقصى انتظار مريح في الطوارئ ساعتان.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل اتخاذ قرار المغادرة."],
-      ["الحالة تحتاج متابعة فقط لاحتمال تطور أعراض خلال 12 دقيقة إن ساءت.", "تحضير وقائي لوحدة الطوارئ الحرجة مع انتظار أقصاه 15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإبقاء جهاز الصدمات قريباً."],
-      ["ملاحظة انخفاض حاد في الإشارة قد يستدعي تدخلاً خلال 18 دقيقة.", "تستوجب متابعة عناية مركزة مع انتظار أقصاه 12 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار والتأكد من عدم فصل الأقطاب."],
-      ["تم رصد قفزات سريعة متتالية قد تتطلب إجراءً خلال 22 دقيقة.", "يلزم دخول سريع لوحدة الملاحظة الحرجة بانتظار أقصاه 18 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وقياس نسبة الأكسجين يدوياً."],
-      ["إيقاع القلب يظهر عدم تجانس واضح، احتمال عملية خلال 28 دقيقة.", "ينصح بالعناية المركزة المؤقتة، وأقصى انتظار 20 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإرسال التقرير للمستشفى."],
-      ["مؤشرات ضغط قلبي متوسطة قد تستوجب فحصاً جراحياً خلال 32 دقيقة.", "تحتاج إشرافاً طبياً مباشراً بانتظار أقصاه 22 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراجعة الأعراض المصاحبة."],
-      ["تغيرات متلاحقة في القراءة تستدعي التجهيز لقرار خلال 38 دقيقة.", "ينصح بمراقبة عناية متوسطة بانتظار أقصاه 28 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتهدئة المريض."],
-      ["إشارة غير منتظمة جزئياً، قد تحتاج عملية خلال 42 دقيقة.", "لا يفضل الانتظار أكثر من 30 دقيقة في الطوارئ دون تقييم طبيب.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتثبيت أقطاب الحساس جيداً."],
-      ["حالة متقلبة تستلزم تقييماً مستمراً لاحتمال عملية خلال 48 دقيقة.", "تحتاج عناية مراقبة وأقصى انتظار مسموح 32 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة التنفس."],
-      ["ارتفاع ملحوظ عن المعدل المعتاد قد يتطلب تدخلاً خلال 55 دقيقة.", "مراقبة ضرورية في الطوارئ بحد أقصى 35 دقيقة قبل العرض على الطبيب.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوثيق وقت بدء الأعراض."],
-      ["نمط ECG يوضح إرهاقاً قلبياً مع احتمال تدخل خلال ساعة و5 دقائق.", "يفضل تجهيز سرير ملاحظة عاجلة بانتظار أقصاه 38 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومقارنة القراءات."],
-      ["قراءة تحتاج متابعة دقيقة لاحتمال إجراء علاجي خلال ساعة و25 دقيقة.", "ليست عناية فائقة حالياً وأقصى انتظار 42 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وإجراء فحص سريري شامل."],
-      ["اضطراب خفيف مستمر قد يناقش قراره الطبي خلال ساعة و40 دقيقة.", "حالة متوسطة تتحمل الانتظار حتى 48 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتوفير وضع جلوس مريح."],
-      ["مؤشر مستقر مبدئياً مع وجود ذبذبات بسيطة غير جراحية.", "تحتاج متابعة عادية في الطوارئ بحد أقصى 50 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار وتكرار الفحص بعد 5 دقائق."],
-      ["الحالة لا تبدو جراحية، التقييم الروتيني يكفي خلال ساعتين.", "لا تحتاج عناية مركزة، وأقصى انتظار مقترح ساعة واحدة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار لاستكمال الملف الطبي."],
-      ["إيقاع القلب طبيعي تقريباً ولا داعي للقلق من عملية.", "يمكنها الانتظار بهدوء في الطوارئ حتى ساعة و15 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار للتأكيد النهائي."],
-      ["تحسن واضح في انتظام الإشارة دون مؤشرات تدخل جراحي.", "لا تحتاج عناية مركزة، وأقصى وقت انتظار ساعة و25 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة الراحة العامة."],
-      ["استقرار جيد في القراءة مع انخفاض التذبذبات الحادة.", "حالة منخفضة الخطورة تتحمل الانتظار ساعة و35 دقيقة في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل أي إجراء إضافي."],
-      ["مؤشرات حيوية متوازنة تماماً ولا توجد حاجة لعمليات.", "لا يلزم إدخالها العناية، ويمكنها الانتظار ساعة و45 دقيقة.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار لاستكمال الفحص."],
-      ["حالة طبيعية ومستقرة حسب القراءة الحالية لحساس القلب.", "وضع آمن، أقصى انتظار مريح في الطوارئ يصل إلى ساعتين.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار للتأكد من عدم وجود أعراض خفية."],
-      ["إشارة نقية ومنتظمة تدل على عدم وجود خطر جراحي حالياً.", "لا تحتاج عناية مركزة ويمكن الانتظار ساعتين في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار واتباع تعليماته."],
-      ["قراءة ECG قوية ومستقرة ولا تستدعي أي تدخل عاجل.", "وضع مستقر تماماً ولا يوجد استعجال في دخول الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار لإصدار التقرير الطبي."],
-      ["مؤشر إيجابي يؤكد انتظام الإشارة القلبية دون اضطراب.", "لا حاجة للعناية المركزة، المتابعة الروتينية كافية.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار ومراقبة الحالة فقط."],
-      ["حالة آمنة مبدئياً بناءً على ثبات القراءات الحالية.", "يمكنها الانتظار في قسم الاستقبال العادي دون ضغط زمني.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار عند الاستلام."],
-      ["انتظام تام في البيانات المرسلة من حساس القلب.", "لا توجد علامات خطورة أو حاجة لعناية مركزة أو عمليات.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار كإجراء طبي أساسي."],
-      ["قراءة مثالية ومستقرة تدعم الاطمئنان المبدئي على المريض.", "الحالة لا تحتاج عمليات ويمكن متابعتها روتينياً في الطوارئ.", "أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار قبل إنهاء الملاحظة."]
+      ["Critical state: surgery likely required within 10 minutes of arrival.", "ICU admission needed; maximum ER wait time is 5 minutes.", "I recommend taking the attending physician's opinion into consideration and prepping the OR immediately."],
+      ["Severe rhythm instability: urgent surgical evaluation needed within 15 minutes.", "Requires intensive care; cannot wait more than 10 minutes in the ER.", "I recommend taking the attending physician's opinion into consideration and alerting anesthesia."],
+      ["Markedly erratic ECG signal: possible surgery within 20 minutes.", "ICU bed required with a maximum ER wait time of 15 minutes.", "I recommend taking the attending physician's opinion into consideration and maintaining continuous monitoring."],
+      ["High cardiac strain indicator: surgical review advised within 25 minutes.", "Prepare for ICU care; maximum allowable ER wait time is 15 minutes.", "I recommend taking the attending physician's opinion into consideration and obtaining a full 12-lead ECG."],
+      ["Recurring waveform disturbance: intervention may be needed within 30 minutes.", "ICU follow-up recommended; maximum ER wait time is 20 minutes.", "I recommend taking the attending physician's opinion into consideration and keeping backup oxygen ready."],
+      ["Elevated ECG reading: potential surgical intervention within 35 minutes.", "Stage ICU readiness; ER wait should not exceed 20 minutes.", "I recommend taking the attending physician's opinion into consideration and reviewing medical history."],
+      ["Clear cardiac fluctuation: potential surgical decision within 40 minutes.", "Close ICU monitoring needed; maximum ER wait time is 25 minutes.", "I recommend taking the attending physician's opinion into consideration before administering sedatives."],
+      ["Acute strain pattern: OR transfer possible within 45 minutes.", "Keep under intensive observation; maximum ER wait time is 25 minutes.", "I recommend taking the attending physician's opinion into consideration and securing IV access."],
+      ["Signal pattern suggests standby surgery prep within 50 minutes.", "Moderately critical; maximum ER wait time is 30 minutes.", "I recommend taking the attending physician's opinion into consideration and repeating readings every 2 minutes."],
+      ["Volatile reading: cardiology surgery consult advised within 1 hour.", "Possible ICU need; maximum ER wait time is 30 minutes.", "I recommend taking the attending physician's opinion into consideration and logging live changes."],
+      ["Moderate irregularity: surgery probability within 1 hour 10 minutes.", "Critical observation bay advised; maximum ER wait time is 35 minutes.", "I recommend taking the attending physician's opinion into consideration and tracking blood pressure."],
+      ["Specialist review needed to determine surgery window within 1 hour 15 minutes.", "Intermediate-to-ICU care; maximum ER wait time is 35 minutes.", "I recommend taking the attending physician's opinion into consideration and preparing the ambulance handoff."],
+      ["Relative pulse variance: possible procedure within 1 hour 20 minutes.", "Ongoing monitoring required; ER wait should not exceed 40 minutes.", "I recommend taking the attending physician's opinion into consideration and notifying the ER doctor."],
+      ["Mild-to-moderate disturbance: clinical procedure possible within 1.5 hours.", "No immediate ICU required; maximum ER wait time is 40 minutes.", "I recommend taking the attending physician's opinion into consideration and tracking patient response."],
+      ["Manageable strain prior to any surgery decision within 1 hour 45 minutes.", "Close monitoring advised; maximum ER wait time is 45 minutes.", "I recommend taking the attending physician's opinion into consideration and rechecking electrode contact."],
+      ["Periodic ECG shifts: catheterization or surgery possible within 2 hours.", "Attentive observation needed; maximum ER wait time is 45 minutes.", "I recommend taking the attending physician's opinion into consideration and reviewing current medications."],
+      ["Intermediate indicators: no immediate surgery; review within 2 hours.", "No immediate ICU needed, but avoid delaying past 50 minutes.", "I recommend taking the attending physician's opinion into consideration and reassuring the patient."],
+      ["Moderately stable case: preventive procedure possible within 2.5 hours.", "ER observation advised with a 55-minute maximum wait before full workup.", "I recommend taking the attending physician's opinion into consideration and completing baseline labs."],
+      ["Acceptable ECG reading with minor drift: no surgery needed in early hours.", "No ICU required currently; maximum ER wait time is 1 hour.", "I recommend taking the attending physician's opinion into consideration and recording vitals."],
+      ["Relatively steady signal: no current signs of urgent surgery.", "Routine ER monitoring; maximum wait time is 1 hour 10 minutes.", "I recommend taking the attending physician's opinion into consideration and continuing telemetry."],
+      ["Pulse trending stable: no surgical intervention indicated right now.", "No ICU needed; can wait up to 1 hour 15 minutes in the ER.", "I recommend taking the attending physician's opinion into consideration upon ambulance arrival."],
+      ["Mild acceleration from anxiety or motion: no surgery indicator.", "Standard observation; maximum ER wait time is 1 hour 20 minutes.", "I recommend taking the attending physician's opinion into consideration and retesting at rest."],
+      ["Near-regular reading: does not indicate operating room transfer.", "Not an ICU case; can wait 1.5 hours in the ER.", "I recommend taking the attending physician's opinion into consideration and checking temperature and BP."],
+      ["Initial cardiac metrics within acceptable range: no surgery needed.", "Stable profile; can tolerate up to 1 hour 40 minutes in the ER.", "I recommend taking the attending physician's opinion into consideration for routine consult."],
+      ["Clean, steady signal: no near-term surgical risk detected.", "No ICU required; comfortable ER wait up to 2 hours.", "I recommend taking the attending physician's opinion into consideration before discharge decisions."],
+      ["Monitoring advised: symptoms could escalate toward surgery in 12 minutes if worse.", "Preventive critical bay prep; maximum ER wait time is 15 minutes.", "I recommend taking the attending physician's opinion into consideration and keeping defibrillator nearby."],
+      ["Sharp signal drop noted: intervention possible within 18 minutes.", "ICU-grade monitoring advised; maximum ER wait time is 12 minutes.", "I recommend taking the attending physician's opinion into consideration and verifying lead attachment."],
+      ["Consecutive rapid spikes detected: procedure possible within 22 minutes.", "Prompt critical observation needed; maximum ER wait time is 18 minutes.", "I recommend taking the attending physician's opinion into consideration and verifying SpO2 manually."],
+      ["Reduced rhythm coherence: surgery possible within 28 minutes.", "Temporary ICU care advised; maximum ER wait time is 20 minutes.", "I recommend taking the attending physician's opinion into consideration and transmitting report to hospital."],
+      ["Moderate cardiac load indicators: surgical check within 32 minutes.", "Direct clinical supervision needed; maximum ER wait time is 22 minutes.", "I recommend taking the attending physician's opinion into consideration and checking associated symptoms."],
+      ["Successive reading shifts: prepare for decision within 38 minutes.", "Intermediate monitoring advised; maximum ER wait time is 28 minutes.", "I recommend taking the attending physician's opinion into consideration and keeping patient calm."],
+      ["Partially irregular signal: surgery possible within 42 minutes.", "Avoid waiting more than 30 minutes in the ER without physician review.", "I recommend taking the attending physician's opinion into consideration and securing sensor pads."],
+      ["Fluctuating status: ongoing review for possible surgery within 48 minutes.", "Monitored care needed; maximum ER wait time is 32 minutes.", "I recommend taking the attending physician's opinion into consideration and tracking respiration."],
+      ["Notable rise above baseline: intervention possible within 55 minutes.", "ER monitoring required; 35-minute maximum wait before doctor review.", "I recommend taking the attending physician's opinion into consideration and noting symptom onset."],
+      ["ECG pattern shows cardiac fatigue: procedure possible within 1 hour 5 minutes.", "Urgent observation bed preferred; maximum wait is 38 minutes.", "I recommend taking the attending physician's opinion into consideration and comparing prior strips."],
+      ["Close follow-up needed: treatment possible within 1 hour 25 minutes.", "Not intensive care currently; maximum ER wait time is 42 minutes.", "I recommend taking the attending physician's opinion into consideration and performing a full exam."],
+      ["Persistent mild disturbance: clinical decision within 1 hour 40 minutes.", "Moderate case; can wait up to 48 minutes in the ER.", "I recommend taking the attending physician's opinion into consideration and maintaining upright comfort."],
+      ["Initially steady metric with non-surgical micro-variations.", "Standard ER follow-up; maximum wait is 50 minutes.", "I recommend taking the attending physician's opinion into consideration and rechecking in 5 minutes."],
+      ["Non-surgical appearance: routine evaluation sufficient within 2 hours.", "No ICU required; suggested maximum ER wait is 1 hour.", "I recommend taking the attending physician's opinion into consideration to complete chart."],
+      ["Nearly normal rhythm: no surgical concern indicated.", "Can wait calmly in the ER up to 1 hour 15 minutes.", "I recommend taking the attending physician's opinion into consideration for final confirmation."],
+      ["Clear improvement in signal regularity: no surgical signs.", "No ICU required; maximum ER wait time is 1 hour 25 minutes.", "I recommend taking the attending physician's opinion into consideration and monitoring comfort."],
+      ["Good stability with low sharp variance.", "Low-risk profile; can wait 1 hour 35 minutes in the ER.", "I recommend taking the attending physician's opinion into consideration prior to extra steps."],
+      ["Balanced vitals overall: no surgery indicated.", "ICU admission not needed; can wait 1 hour 45 minutes.", "I recommend taking the attending physician's opinion into consideration to finish intake."],
+      ["Normal, steady profile based on current cardiac reading.", "Safe status; comfortable ER wait up to 2 hours.", "I recommend taking the attending physician's opinion into consideration to rule out hidden symptoms."],
+      ["Clean, consistent signal: no current surgical hazard.", "No ICU required; can wait 2 hours in the ER.", "I recommend taking the attending physician's opinion into consideration and follow guidance."],
+      ["Strong, steady ECG reading: no urgent intervention needed.", "Fully stable; no rush into ER bays.", "I recommend taking the attending physician's opinion into consideration for medical summary."],
+      ["Positive indicator confirming rhythm regularity without distress.", "No ICU required; routine monitoring is sufficient.", "I recommend taking the attending physician's opinion into consideration and keep observing."],
+      ["Initially safe profile based on sustained readings.", "Can wait in standard triage without time pressure.", "I recommend taking the attending physician's opinion into consideration at handoff."],
+      ["Full consistency across incoming cardiac sensor frames.", "No red flags, ICU need, or surgery indicators.", "I recommend taking the attending physician's opinion into consideration as standard care."],
+      ["Optimal, steady reading supporting initial reassurance.", "No surgery needed; routine ER follow-up is appropriate.", "I recommend taking the attending physician's opinion into consideration before closing observation."]
     ];
 
-    // -----------------------------------------
-    // إعداد الرسم البياني (Chart.js)
-    // -----------------------------------------
+    // Chart.js setup
     const ctx = document.getElementById('liveChart').getContext('2d');
     const maxPoints = 30;
     const liveChart = new Chart(ctx, {
@@ -471,7 +467,7 @@
         labels: Array(maxPoints).fill(''),
         datasets: [
           {
-            label: 'نسبة ECG (%)',
+            label: 'ECG (%)',
             data: Array(maxPoints).fill(0),
             borderColor: '#0284c7',
             backgroundColor: 'rgba(2, 132, 199, 0.1)',
@@ -481,7 +477,7 @@
             pointRadius: 0
           },
           {
-            label: 'هيرت رايت / MAX (%)',
+            label: 'Heart Rate / MAX (%)',
             data: Array(maxPoints).fill(null),
             borderColor: '#0d9488',
             backgroundColor: 'rgba(13, 148, 136, 0.08)',
@@ -497,21 +493,13 @@
         maintainAspectRatio: false,
         animation: false,
         scales: {
-          y: {
-            min: 0,
-            max: 100,
-            grid: { color: '#e2e8f0' }
-          },
-          x: {
-            grid: { display: false }
-          }
+          y: { min: 0, max: 100, grid: { color: '#e2e8f0' } },
+          x: { grid: { display: false } }
         }
       }
     });
 
-    // -----------------------------------------
-    // منطق قراءة MAX الافتراضية (85 إلى 97 ثم الاستقرار)
-    // -----------------------------------------
+    // Simulated MAX / Heart Rate logic (85-97% fluctuation, then settle; clear when ECG stops)
     let ecgActive = false;
     let maxFluctuationCount = 0;
     let maxStableValue = null;
@@ -521,7 +509,6 @@
     function updateFakeMax(isActive) {
       const maxEl = document.getElementById('maxValue');
       if (!isActive) {
-        // مسح القراءة فوراً عند توقف ECG
         ecgActive = false;
         maxFluctuationCount = 0;
         maxStableValue = null;
@@ -531,18 +518,15 @@
       }
 
       if (!ecgActive) {
-        // بداية قراءة جديدة
         ecgActive = true;
         maxFluctuationCount = 0;
         maxStableValue = Math.floor(Math.random() * (97 - 85 + 1)) + 85;
       }
 
       if (maxFluctuationCount < 8) {
-        // يقلب بين 85 و 97
         currentMaxDisplay = Math.floor(Math.random() * (97 - 85 + 1)) + 85;
         maxFluctuationCount++;
       } else {
-        // يستقر على الرقم
         currentMaxDisplay = maxStableValue;
       }
 
@@ -557,18 +541,17 @@
       const l3 = document.getElementById('aiLine3');
 
       if (!isActive) {
-        badge.textContent = 'في انتظار قراءة الحساس';
-        l1.textContent = 'توقفت قراءة حساس ECG حالياً، وتم مسح قراءة الهيرت رايت مؤقتاً.';
-        l2.textContent = 'يرجى التأكد من توصيل الأقطاب بالـ مريض لبدء تحليل السيناريو الطبي.';
-        l3.textContent = 'أنصح بأخذ رأي الطبيب الملاحظ بالاعتبار في جميع القرارات الطبية الحرجة.';
+        badge.textContent = 'Waiting for sensor input';
+        l1.textContent = 'ECG reading stopped; Heart Rate display has been cleared.';
+        l2.textContent = 'Check electrode contact on the patient to resume triage analysis.';
+        l3.textContent = "I recommend taking the attending physician's opinion into consideration for all clinical decisions.";
         return;
       }
 
-      // اختيار سيناريو من الـ 50 بناءً على نسبة الـ ECG
       const idx = Math.min(49, Math.max(0, Math.floor((ecgPct / 100) * 50)));
       if (idx !== lastScenarioIdx) {
         lastScenarioIdx = idx;
-        badge.textContent = `سيناريو رقم ${idx + 1} من 50`;
+        badge.textContent = `Scenario ${idx + 1} of 50`;
         l1.textContent = scenarios[idx][0];
         l2.textContent = scenarios[idx][1];
         l3.textContent = scenarios[idx][2];
@@ -592,7 +575,6 @@
     function handleIncomingData(rawLine) {
       appendSerial(rawLine);
 
-      // توقع صيغة: ECG:1800,LeadOff:0,IR:55000,BPM:78.0,AvgBPM:76
       let ecgRaw = 0;
       let leadOff = 1;
 
@@ -602,18 +584,16 @@
       if (ecgMatch) ecgRaw = parseInt(ecgMatch[1], 10);
       if (leadMatch) leadOff = parseInt(leadMatch[1], 10);
 
-      // تحويل قيمة ADC الخاصة بـ STM32 (0 - 4095) إلى نسبة مئوية
       const isReading = (leadOff === 0 && ecgRaw > 20);
       const ecgPct = isReading ? Math.min(100, Math.round((ecgRaw / 4095) * 100)) : 0;
 
       document.getElementById('ecgPercent').textContent = ecgPct + '%';
       document.getElementById('ecgRawText').textContent =
-        `القيمة الخام: ${ecgRaw} | حالة الأقطاب: ${leadOff === 0 ? 'متصلة' : 'مفصولة'}`;
+        `Raw: ${ecgRaw} | Leads: ${leadOff === 0 ? 'Connected' : 'Disconnected'}`;
 
       const maxPct = updateFakeMax(isReading);
       updateAI(ecgPct, isReading);
 
-      // تحديث الجراف
       liveChart.data.datasets[0].data.push(ecgPct);
       liveChart.data.datasets[0].data.shift();
       liveChart.data.datasets[1].data.push(maxPct);
@@ -621,14 +601,11 @@
       liveChart.update();
     }
 
-    // -----------------------------------------
-    // اتصال Web Bluetooth API
-    // -----------------------------------------
+    // Web Bluetooth API
     let bluetoothDevice = null;
     let rxCharacteristic = null;
     let dataBuffer = '';
 
-    // خدمات UART القياسية لموديولات البلوتوث BLE (مثل HM-10 / ESP32 / Nordic UART)
     const UART_SERVICES = [
       '0000ffe0-0000-1000-8000-00805f9b34fb',
       '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
@@ -638,16 +615,16 @@
       const el = document.getElementById('btStatus');
       if (connected) {
         el.className = 'status-badge connected';
-        el.innerHTML = `<span class="status-dot"></span> متصل بـ: ${name || 'جهاز بلوتوث'}`;
+        el.innerHTML = `<span class="status-dot"></span> Connected: ${name || 'Bluetooth Device'}`;
       } else {
         el.className = 'status-badge';
-        el.innerHTML = `<span class="status-dot"></span> غير متصل بالبلوتوث`;
+        el.innerHTML = `<span class="status-dot"></span> Bluetooth Disconnected`;
       }
     }
 
     async function connectBluetooth() {
       if (!navigator.bluetooth) {
-        alert('متصفحك لا يدعم Web Bluetooth. يرجى استخدام Chrome أو Edge على الكمبيوتر أو الأندرويد.');
+        alert('Web Bluetooth is not supported in this browser. Use Chrome or Edge on desktop or Android.');
         return;
       }
       try {
@@ -720,15 +697,13 @@
       appendSerial('Bluetooth disconnected.');
     }
 
-    // -----------------------------------------
-    // وضع المحاكاة التجريبية (للاختبار بدون هاردوير)
-    // -----------------------------------------
+    // Demo Mode
     let demoTimer = null;
     function toggleDemo() {
       if (demoTimer) {
         stopDemo();
       } else {
-        setBtStatus(true, 'محاكاة تجريبية');
+        setBtStatus(true, 'Demo Mode');
         appendSerial('Demo mode started...');
         demoTimer = setInterval(() => {
           const fakeEcg = Math.floor(Math.random() * 3200) + 600;
