@@ -367,7 +367,7 @@
         <div class="card metric-card">
           <div class="metric-title">ECG Sensor Percentage</div>
           <div id="ecgPercent" class="metric-value">0%</div>
-          <div id="ecgRawText" class="metric-sub">Raw: 0 | Leads: Disconnected</div>
+          <div id="ecgRawText" class="metric-sub">Raw: 0 | Ref Max: 1006 = 97% | Leads: Disconnected</div>
         </div>
       </div>
 
@@ -410,6 +410,9 @@
   </footer>
 
   <script>
+    const ECG_REF_RAW = 1006;
+    const ECG_REF_PCT = 97;
+
     const scenarios = [
       ["Critical state: surgery likely required within 10 minutes of arrival.", "ICU admission needed; maximum ER wait time is 5 minutes.", "I recommend taking the attending physician's opinion into consideration and prepping the OR immediately."],
       ["Severe rhythm instability: urgent surgical evaluation needed within 15 minutes.", "Requires intensive care; cannot wait more than 10 minutes in the ER.", "I recommend taking the attending physician's opinion into consideration and alerting anesthesia."],
@@ -507,7 +510,6 @@
     let maxFluctuationCount = 0;
     let maxStableValue = null;
     let currentMaxDisplay = null;
-    let lastScenarioIdx = -1;
 
     function updateFakeMax(isActive) {
       const maxEl = document.getElementById('maxValue');
@@ -551,14 +553,11 @@
         return;
       }
 
-      const idx = Math.min(49, Math.max(0, Math.floor((ecgPct / 100) * 50)));
-      if (idx !== lastScenarioIdx) {
-        lastScenarioIdx = idx;
-        badge.textContent = `Scenario ${idx + 1} of 50`;
-        l1.textContent = scenarios[idx][0];
-        l2.textContent = scenarios[idx][1];
-        l3.textContent = scenarios[idx][2];
-      }
+      const idx = Math.min(49, Math.max(0, Math.floor((ecgPct / ECG_REF_PCT) * 50)));
+      badge.textContent = `Scenario ${idx + 1} of 50`;
+      l1.textContent = scenarios[idx][0];
+      l2.textContent = scenarios[idx][1];
+      l3.textContent = scenarios[idx][2];
     }
 
     function appendSerial(text) {
@@ -588,11 +587,13 @@
       if (leadMatch) leadOff = parseInt(leadMatch[1], 10);
 
       const isReading = (leadOff === 0 && ecgRaw > 20);
-      const ecgPct = isReading ? Math.min(100, Math.round((ecgRaw / 4095) * 100)) : 0;
+      const ecgPct = isReading
+        ? Math.min(ECG_REF_PCT, Math.max(0, Math.round((ecgRaw / ECG_REF_RAW) * ECG_REF_PCT)))
+        : 0;
 
       document.getElementById('ecgPercent').textContent = ecgPct + '%';
       document.getElementById('ecgRawText').textContent =
-        `Raw: ${ecgRaw} | Leads: ${leadOff === 0 ? 'Connected' : 'Disconnected'}`;
+        `Raw: ${ecgRaw} | Ref Max: ${ECG_REF_RAW} = ${ECG_REF_PCT}% | Leads: ${leadOff === 0 ? 'Connected' : 'Disconnected'}`;
 
       const maxPct = updateFakeMax(isReading);
       updateAI(ecgPct, isReading);
@@ -704,6 +705,7 @@
     // Web Serial API (COM / BT Serial Ports)
     let serialPort = null;
     let serialReader = null;
+    let serialInputDone = null;
     let serialKeepReading = false;
     let comBuffer = '';
 
@@ -716,11 +718,7 @@
       try {
         stopDemo();
         disconnectBluetooth();
-
-        const grantedPorts = await navigator.serial.getPorts();
-        if (grantedPorts.length > 0) {
-          appendSerial(`Previously allowed COM ports: ${grantedPorts.length}`);
-        }
+        await disconnectComSerial(true);
 
         serialPort = await navigator.serial.requestPort();
         await serialPort.open({ baudRate: 115200 });
@@ -742,7 +740,7 @@
 
     async function readComLoop() {
       const decoder = new TextDecoderStream();
-      const inputDone = serialPort.readable.pipeTo(decoder.writable);
+      serialInputDone = serialPort.readable.pipeTo(decoder.writable).catch(() => {});
       serialReader = decoder.readable.getReader();
 
       try {
@@ -760,10 +758,12 @@
           }
         }
       } catch (err) {
-        appendSerial('COM Read Error: ' + err.message);
+        if (serialKeepReading) appendSerial('COM Read Error: ' + err.message);
       } finally {
-        serialReader.releaseLock();
-        await inputDone.catch(() => {});
+        try {
+          serialReader.releaseLock();
+        } catch (e) {}
+        serialReader = null;
       }
     }
 
@@ -771,11 +771,14 @@
       serialKeepReading = false;
       try {
         if (serialReader) {
-          await serialReader.cancel();
-          serialReader = null;
+          await serialReader.cancel().catch(() => {});
+        }
+        if (serialInputDone) {
+          await serialInputDone.catch(() => {});
+          serialInputDone = null;
         }
         if (serialPort) {
-          await serialPort.close();
+          await serialPort.close().catch(() => {});
           serialPort = null;
         }
       } catch (err) {
@@ -798,7 +801,7 @@
         setBtStatus(true, 'Demo Mode');
         appendSerial('Demo mode started...');
         demoTimer = setInterval(() => {
-          const fakeEcg = Math.floor(Math.random() * 3200) + 600;
+          const fakeEcg = Math.floor(Math.random() * (ECG_REF_RAW - 450 + 1)) + 450;
           handleIncomingData(`ECG:${fakeEcg},LeadOff:0,IR:61200,BPM:82.0,AvgBPM:80`);
         }, 500);
       }
