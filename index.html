@@ -28,7 +28,6 @@
       margin: 0;
       padding: 0;
       background-color: var(--bg-light);
-      /* Light medical, ambulance, and nursing-inspired background */
       background-image:
         linear-gradient(180deg, rgba(242, 248, 252, 0.92) 0%, rgba(224, 242, 254, 0.88) 100%),
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%230284c7' stroke-opacity='0.14' stroke-width='2'%3E%3Cpath d='M36 62h24v24h24v24H60v24H36v-24H12V86h24z'/%3E%3Ccircle cx='165' cy='58' r='14'/%3E%3Cpath d='M145 96c0-10 9-18 20-18s20 8 20 18v28h-40z'/%3E%3Cpath d='M165 84v18M156 93h18' stroke='%230d9488' stroke-opacity='0.22'/%3E%3Crect x='110' y='158' width='86' height='34' rx='8'/%3E%3Ccircle cx='130' cy='196' r='9'/%3E%3Ccircle cx='176' cy='196' r='9'/%3E%3Cpath d='M124 175h20M134 165v20' stroke='%23e11d48' stroke-opacity='0.2'/%3E%3Cpath d='M12 176h28l9-18 11 32 9-14h30' stroke='%230d9488' stroke-opacity='0.2'/%3E%3C/g%3E%3C/svg%3E");
@@ -84,7 +83,7 @@
     .controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -114,9 +113,9 @@
 
     button {
       border: none;
-      padding: 9px 18px;
+      padding: 9px 14px;
       border-radius: 10px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       transition: 0.2s ease;
@@ -142,6 +141,16 @@
 
     .btn-disconnect:hover {
       background: #fecdd3;
+    }
+
+    .btn-com {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .btn-com:hover {
+      background: #bae6fd;
     }
 
     .btn-demo {
@@ -336,10 +345,12 @@
     <div class="controls">
       <span id="btStatus" class="status-badge">
         <span class="status-dot"></span>
-        Bluetooth Disconnected
+        Disconnected
       </span>
       <button class="btn-connect" onclick="connectBluetooth()">Connect Bluetooth</button>
-      <button class="btn-disconnect" onclick="disconnectBluetooth()">Disconnect</button>
+      <button class="btn-disconnect" onclick="disconnectBluetooth()">Disconnect BT</button>
+      <button class="btn-com" onclick="connectComSerial()">COM / BT Ports</button>
+      <button class="btn-disconnect" onclick="disconnectComSerial()">Disconnect COM</button>
       <button class="btn-demo" onclick="toggleDemo()">Demo Mode</button>
     </div>
   </header>
@@ -347,14 +358,12 @@
   <main class="container">
     <div>
       <div class="top-metrics">
-        <!-- Heart Rate (simulated 85-97% synced with active ECG) -->
         <div class="card metric-card">
           <div class="metric-title">Heart Rate</div>
           <div id="maxValue" class="metric-value">--</div>
           <div class="metric-sub">Percentage synced with active ECG stream</div>
         </div>
 
-        <!-- ECG Percentage -->
         <div class="card metric-card">
           <div class="metric-title">ECG Sensor Percentage</div>
           <div id="ecgPercent" class="metric-value">0%</div>
@@ -362,20 +371,18 @@
         </div>
       </div>
 
-      <!-- AI Message -->
       <div class="card ai-box">
         <div class="ai-header">
           <div class="ai-title">AI Message</div>
           <span id="scenarioBadge" class="scenario-tag">Waiting for sensor input</span>
         </div>
         <div class="ai-lines">
-          <p id="aiLine1">Connect via Bluetooth or start Demo Mode to analyze patient status.</p>
+          <p id="aiLine1">Connect via Bluetooth or COM port, or start Demo Mode to analyze patient status.</p>
           <p id="aiLine2">Surgery timing, ICU requirement, and maximum ER wait time will update automatically.</p>
           <p id="aiLine3">I recommend taking the attending physician's opinion into consideration for all clinical decisions.</p>
         </div>
       </div>
 
-      <!-- Live Chart -->
       <div class="card">
         <div class="ai-header">
           <div class="ai-title">Live Graph (ECG & MAX)</div>
@@ -387,14 +394,13 @@
       </div>
     </div>
 
-    <!-- Side Serial Monitor -->
     <aside class="card serial-panel">
       <div class="serial-header">
         <strong style="color:#0c4a6e;">Serial Monitor</strong>
         <button class="btn-clear" onclick="clearLog()">Clear</button>
       </div>
       <div id="serialLog" class="serial-log">
-        <div class="log-entry">System Ready. Waiting for Bluetooth connection...</div>
+        <div class="log-entry">System Ready. Waiting for Bluetooth or COM connection...</div>
       </div>
     </aside>
   </main>
@@ -404,7 +410,6 @@
   </footer>
 
   <script>
-    // 50 clinical scenarios for AI Message (3 lines each)
     const scenarios = [
       ["Critical state: surgery likely required within 10 minutes of arrival.", "ICU admission needed; maximum ER wait time is 5 minutes.", "I recommend taking the attending physician's opinion into consideration and prepping the OR immediately."],
       ["Severe rhythm instability: urgent surgical evaluation needed within 15 minutes.", "Requires intensive care; cannot wait more than 10 minutes in the ER.", "I recommend taking the attending physician's opinion into consideration and alerting anesthesia."],
@@ -458,7 +463,6 @@
       ["Optimal, steady reading supporting initial reassurance.", "No surgery needed; routine ER follow-up is appropriate.", "I recommend taking the attending physician's opinion into consideration before closing observation."]
     ];
 
-    // Chart.js setup
     const ctx = document.getElementById('liveChart').getContext('2d');
     const maxPoints = 30;
     const liveChart = new Chart(ctx, {
@@ -499,7 +503,6 @@
       }
     });
 
-    // Simulated MAX / Heart Rate logic (85-97% fluctuation, then settle; clear when ECG stops)
     let ecgActive = false;
     let maxFluctuationCount = 0;
     let maxStableValue = null;
@@ -615,10 +618,10 @@
       const el = document.getElementById('btStatus');
       if (connected) {
         el.className = 'status-badge connected';
-        el.innerHTML = `<span class="status-dot"></span> Connected: ${name || 'Bluetooth Device'}`;
+        el.innerHTML = `<span class="status-dot"></span> Connected: ${name || 'Device'}`;
       } else {
         el.className = 'status-badge';
-        el.innerHTML = `<span class="status-dot"></span> Bluetooth Disconnected`;
+        el.innerHTML = `<span class="status-dot"></span> Disconnected`;
       }
     }
 
@@ -629,6 +632,7 @@
       }
       try {
         stopDemo();
+        await disconnectComSerial(true);
         appendSerial('Opening Bluetooth device chooser...');
         bluetoothDevice = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
@@ -695,6 +699,94 @@
       updateFakeMax(false);
       updateAI(0, false);
       appendSerial('Bluetooth disconnected.');
+    }
+
+    // Web Serial API (COM / BT Serial Ports)
+    let serialPort = null;
+    let serialReader = null;
+    let serialKeepReading = false;
+    let comBuffer = '';
+
+    async function connectComSerial() {
+      if (!('serial' in navigator)) {
+        alert('Web Serial API is not supported in this browser. Use Chrome or Edge on desktop.');
+        return;
+      }
+
+      try {
+        stopDemo();
+        disconnectBluetooth();
+
+        const grantedPorts = await navigator.serial.getPorts();
+        if (grantedPorts.length > 0) {
+          appendSerial(`Previously allowed COM ports: ${grantedPorts.length}`);
+        }
+
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 115200 });
+
+        const info = serialPort.getInfo();
+        const portLabel = info.usbVendorId
+          ? `COM (VID:${info.usbVendorId.toString(16)} PID:${(info.usbProductId || 0).toString(16)})`
+          : 'COM Port';
+
+        setBtStatus(true, portLabel);
+        appendSerial(`Connected to ${portLabel} at 115200 baud.`);
+
+        serialKeepReading = true;
+        readComLoop();
+      } catch (err) {
+        appendSerial('COM Error: ' + err.message);
+      }
+    }
+
+    async function readComLoop() {
+      const decoder = new TextDecoderStream();
+      const inputDone = serialPort.readable.pipeTo(decoder.writable);
+      serialReader = decoder.readable.getReader();
+
+      try {
+        while (serialKeepReading) {
+          const { value, done } = await serialReader.read();
+          if (done) break;
+          if (value) {
+            comBuffer += value;
+            const lines = comBuffer.split('\n');
+            comBuffer = lines.pop();
+            lines.forEach(line => {
+              const clean = line.trim();
+              if (clean) handleIncomingData(clean);
+            });
+          }
+        }
+      } catch (err) {
+        appendSerial('COM Read Error: ' + err.message);
+      } finally {
+        serialReader.releaseLock();
+        await inputDone.catch(() => {});
+      }
+    }
+
+    async function disconnectComSerial(silent = false) {
+      serialKeepReading = false;
+      try {
+        if (serialReader) {
+          await serialReader.cancel();
+          serialReader = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch (err) {
+        if (!silent) appendSerial('COM Close Error: ' + err.message);
+      }
+      if (!silent) {
+        setBtStatus(false);
+        updateFakeMax(false);
+        updateAI(0, false);
+        appendSerial('COM port disconnected.');
+      }
     }
 
     // Demo Mode
