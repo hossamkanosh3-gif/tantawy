@@ -282,6 +282,58 @@
       position: relative;
     }
 
+    .queue-box {
+      border-left: 6px solid var(--accent);
+      background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%);
+      margin-top: 20px;
+    }
+
+    .queue-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .queue-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .queue-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .queue-code {
+      font-weight: 800;
+      font-size: 15px;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 4px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .queue-code.high {
+      color: #be123c;
+      background: #ffe4e6;
+    }
+
+    .queue-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
     .serial-panel {
       display: flex;
       flex-direction: column;
@@ -298,7 +350,7 @@
     .serial-log {
       flex: 1;
       min-height: 460px;
-      max-height: 600px;
+      max-height: 760px;
       overflow-y: auto;
       background: #f8fafc;
       border: 1px solid #cbd5e1;
@@ -390,6 +442,20 @@
         </div>
         <div class="chart-wrapper">
           <canvas id="liveChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card queue-box">
+        <div class="ai-header">
+          <div class="ai-title">Triage Queue (Priority Order)</div>
+          <div class="queue-actions">
+            <span id="queueCount" class="scenario-tag">0 / 20 Patients</span>
+            <button class="btn-com" onclick="nextPatientSlot()">Next Patient</button>
+            <button class="btn-clear" onclick="resetPatientQueue()">Reset Queue</button>
+          </div>
+        </div>
+        <div id="triageQueue" class="queue-list">
+          <div class="queue-meta">No active patients in queue. Connect to start triage ranking.</div>
         </div>
       </div>
     </div>
@@ -506,6 +572,90 @@
       }
     });
 
+    const MAX_PATIENTS = 20;
+    const PATIENT_LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    let patientQueue = [];
+    let currentPatientIndex = 0;
+    let activeStreamMode = null;
+
+    function computeSeverity(ecgPct, maxPct) {
+      let score = ecgPct;
+      if (typeof maxPct === "number" && maxPct < 88) {
+        score += (88 - maxPct) * 2;
+      }
+      return Math.min(100, Math.max(0, Math.round(score)));
+    }
+
+    function nextPatientSlot() {
+      if (!activeStreamMode) return;
+      if (currentPatientIndex + 1 < MAX_PATIENTS) {
+        currentPatientIndex++;
+        appendSerial(`Switched to Patient ${PATIENT_LABELS[currentPatientIndex] || "P" + (currentPatientIndex + 1)}.`);
+      }
+    }
+
+    function resetPatientQueue() {
+      patientQueue = [];
+      currentPatientIndex = 0;
+      renderPatientQueue();
+    }
+
+    function upsertPatientQueue(ecgPct, maxPct, isReading) {
+      if (!activeStreamMode || !isReading) return;
+
+      const label = PATIENT_LABELS[currentPatientIndex] || `P${currentPatientIndex + 1}`;
+      const severity = computeSeverity(ecgPct, maxPct);
+
+      const existing = patientQueue.find(p => p.label === label);
+      if (existing) {
+        existing.ecgPct = ecgPct;
+        existing.maxPct = maxPct;
+        existing.severity = severity;
+        existing.updatedAt = Date.now();
+      } else {
+        if (patientQueue.length >= MAX_PATIENTS) return;
+        patientQueue.push({
+          label,
+          ecgPct,
+          maxPct,
+          severity,
+          updatedAt: Date.now()
+        });
+      }
+
+      patientQueue.sort((a, b) => b.severity - a.severity || b.ecgPct - a.ecgPct);
+      patientQueue.forEach((p, idx) => {
+        p.rank = idx + 1;
+        p.code = `${p.label}${p.rank}`;
+      });
+
+      renderPatientQueue();
+    }
+
+    function renderPatientQueue() {
+      const container = document.getElementById("triageQueue");
+      const countBadge = document.getElementById("queueCount");
+      countBadge.textContent = `${patientQueue.length} / ${MAX_PATIENTS} Patients`;
+
+      if (patientQueue.length === 0) {
+        container.innerHTML = `<div class="queue-meta">No active patients in queue. Connect to start triage ranking.</div>`;
+        return;
+      }
+
+      container.innerHTML = patientQueue.map(p => {
+        const highClass = p.rank <= 2 || p.severity >= 80 ? "high" : "";
+        return `
+          <div class="queue-item">
+            <span class="queue-code ${highClass}">${p.code}</span>
+            <div class="queue-meta">
+              <div><strong>Severity:</strong> ${p.severity}%</div>
+              <div>ECG: ${p.ecgPct}% | HR: ${p.maxPct ?? "--"}%</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     let ecgActive = false;
     let maxFluctuationCount = 0;
     let maxStableValue = null;
@@ -597,6 +747,7 @@
 
       const maxPct = updateFakeMax(isReading);
       updateAI(ecgPct, isReading);
+      upsertPatientQueue(ecgPct, maxPct, isReading);
 
       liveChart.data.datasets[0].data.push(ecgPct);
       liveChart.data.datasets[0].data.shift();
@@ -632,7 +783,7 @@
         return;
       }
       try {
-        stopDemo();
+        stopDemo(true);
         await disconnectComSerial(true);
         appendSerial('Opening Bluetooth device chooser...');
         bluetoothDevice = await navigator.bluetooth.requestDevice({
@@ -652,6 +803,9 @@
             break;
           } catch (e) {}
         }
+
+        activeStreamMode = 'bt';
+        resetPatientQueue();
 
         if (!serviceFound) {
           setBtStatus(true, bluetoothDevice.name);
@@ -688,7 +842,7 @@
     }
 
     function disconnectBluetooth() {
-      stopDemo();
+      stopDemo(true);
       if (bluetoothDevice && bluetoothDevice.gatt.connected) {
         bluetoothDevice.gatt.disconnect();
       }
@@ -696,6 +850,8 @@
     }
 
     function onDisconnected() {
+      activeStreamMode = null;
+      resetPatientQueue();
       setBtStatus(false);
       updateFakeMax(false);
       updateAI(0, false);
@@ -716,8 +872,10 @@
       }
 
       try {
-        stopDemo();
-        disconnectBluetooth();
+        stopDemo(true);
+        if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+          bluetoothDevice.gatt.disconnect();
+        }
         await disconnectComSerial(true);
 
         serialPort = await navigator.serial.requestPort();
@@ -728,6 +886,8 @@
           ? `COM (VID:${info.usbVendorId.toString(16)} PID:${(info.usbProductId || 0).toString(16)})`
           : 'COM Port';
 
+        activeStreamMode = 'com';
+        resetPatientQueue();
         setBtStatus(true, portLabel);
         appendSerial(`Connected to ${portLabel} at 115200 baud.`);
 
@@ -785,6 +945,8 @@
         if (!silent) appendSerial('COM Close Error: ' + err.message);
       }
       if (!silent) {
+        activeStreamMode = null;
+        resetPatientQueue();
         setBtStatus(false);
         updateFakeMax(false);
         updateAI(0, false);
@@ -796,8 +958,14 @@
     let demoTimer = null;
     function toggleDemo() {
       if (demoTimer) {
-        stopDemo();
+        stopDemo(false);
       } else {
+        if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+          bluetoothDevice.gatt.disconnect();
+        }
+        disconnectComSerial(true);
+        activeStreamMode = 'demo';
+        resetPatientQueue();
         setBtStatus(true, 'Demo Mode');
         appendSerial('Demo mode started...');
         demoTimer = setInterval(() => {
@@ -807,14 +975,18 @@
       }
     }
 
-    function stopDemo() {
+    function stopDemo(silent = false) {
       if (demoTimer) {
         clearInterval(demoTimer);
         demoTimer = null;
-        setBtStatus(false);
-        updateFakeMax(false);
-        updateAI(0, false);
-        appendSerial('Demo mode stopped.');
+        activeStreamMode = null;
+        resetPatientQueue();
+        if (!silent) {
+          setBtStatus(false);
+          updateFakeMax(false);
+          updateAI(0, false);
+          appendSerial('Demo mode stopped.');
+        }
       }
     }
   </script>
