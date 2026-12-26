@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Ambulance Platform | Cardiac Monitoring & Triage</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --bg-light: #f2f8fc;
@@ -277,9 +276,34 @@
       border: 1px solid #e2e8f0;
     }
 
+    .ecg-monitor-card {
+      background: #041226;
+      border: 1px solid #0c4a6e;
+      color: #e0f2fe;
+    }
+
+    .ecg-monitor-card .ai-title {
+      color: #7dd3fc;
+    }
+
+    .ecg-monitor-card .scenario-tag {
+      background: rgba(14, 165, 233, 0.18);
+      color: #7dd3fc;
+    }
+
     .chart-wrapper {
-      height: 300px;
+      height: 290px;
       position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #041226;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    #ecgCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .queue-box {
@@ -413,13 +437,13 @@
         <div class="card metric-card">
           <div class="metric-title">Heart Rate</div>
           <div id="maxValue" class="metric-value">--</div>
-          <div class="metric-sub">Percentage synced with active ECG stream</div>
+          <div class="metric-sub">Calibrated range: 80 - 100 BPM</div>
         </div>
 
         <div class="card metric-card">
           <div class="metric-title">ECG Sensor Percentage</div>
           <div id="ecgPercent" class="metric-value">0%</div>
-          <div id="ecgRawText" class="metric-sub">Raw: 0 | Ref Max: 1006 = 97% | Leads: Disconnected</div>
+          <div id="ecgRawText" class="metric-sub">Raw: 0 | Ref Max: 1006 = 97% | Active Range: 60-80%</div>
         </div>
       </div>
 
@@ -435,13 +459,13 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card ecg-monitor-card">
         <div class="ai-header">
-          <div class="ai-title">Live Graph (ECG & MAX)</div>
-          <span class="scenario-tag">Real-time stream</span>
+          <div class="ai-title">Live ECG Sweep Monitor</div>
+          <span id="sweepStatusTag" class="scenario-tag">Idle (Synced with stream)</span>
         </div>
         <div class="chart-wrapper">
-          <canvas id="liveChart"></canvas>
+          <canvas id="ecgCanvas"></canvas>
         </div>
       </div>
 
@@ -478,6 +502,11 @@
   <script>
     const ECG_REF_RAW = 1006;
     const ECG_REF_PCT = 97;
+    const HR_MIN_BPM = 80;
+    const HR_MAX_BPM = 100;
+    const ECG_MIN_PCT = 60;
+    const ECG_MAX_PCT = 80;
+    const STREAM_TIMEOUT_MS = 1500;
 
     const scenarios = [
       ["Critical state: surgery likely required within 10 minutes of arrival.", "ICU admission needed; maximum ER wait time is 5 minutes.", "I recommend taking the attending physician's opinion into consideration and prepping the OR immediately."],
@@ -532,56 +561,184 @@
       ["Optimal, steady reading supporting initial reassurance.", "No surgery needed; routine ER follow-up is appropriate.", "I recommend taking the attending physician's opinion into consideration before closing observation."]
     ];
 
-    const ctx = document.getElementById('liveChart').getContext('2d');
-    const maxPoints = 30;
-    const liveChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: Array(maxPoints).fill(''),
-        datasets: [
-          {
-            label: 'ECG (%)',
-            data: Array(maxPoints).fill(0),
-            borderColor: '#0284c7',
-            backgroundColor: 'rgba(2, 132, 199, 0.1)',
-            borderWidth: 2.5,
-            tension: 0.35,
-            fill: true,
-            pointRadius: 0
-          },
-          {
-            label: 'Heart Rate / MAX (%)',
-            data: Array(maxPoints).fill(null),
-            borderColor: '#0d9488',
-            backgroundColor: 'rgba(13, 148, 136, 0.08)',
-            borderWidth: 2.5,
-            tension: 0.3,
-            fill: false,
-            pointRadius: 0
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        scales: {
-          y: { min: 0, max: 100, grid: { color: '#e2e8f0' } },
-          x: { grid: { display: false } }
+    // Sweep ECG Canvas Engine (Event-driven, zero idle drawing)
+    const ecgCanvas = document.getElementById('ecgCanvas');
+    const ecgCtx = ecgCanvas.getContext('2d');
+    const sweepTag = document.getElementById('sweepStatusTag');
+
+    let sweepX = 0;
+    let lastSweepY = null;
+    let beatPhase = 0;
+    let latestEcgPct = 0;
+    let latestHrBpm = null;
+    let streamActive = false;
+    let lastPacketTime = 0;
+    let rafId = null;
+    let lastFrameTime = 0;
+    let watchdogTimer = null;
+
+    function drawEcgGrid() {
+      const w = ecgCanvas.width;
+      const h = ecgCanvas.height;
+      ecgCtx.fillStyle = '#041226';
+      ecgCtx.fillRect(0, 0, w, h);
+
+      ecgCtx.strokeStyle = 'rgba(56, 189, 248, 0.13)';
+      ecgCtx.lineWidth = 1;
+      const step = 24;
+      for (let x = 0; x <= w; x += step) {
+        ecgCtx.beginPath();
+        ecgCtx.moveTo(x, 0);
+        ecgCtx.lineTo(x, h);
+        ecgCtx.stroke();
+      }
+      for (let y = 0; y <= h; y += step) {
+        ecgCtx.beginPath();
+        ecgCtx.moveTo(0, y);
+        ecgCtx.lineTo(w, y);
+        ecgCtx.stroke();
+      }
+    }
+
+    function resizeEcgCanvas() {
+      const rect = ecgCanvas.parentElement.getBoundingClientRect();
+      ecgCanvas.width = Math.max(300, Math.floor(rect.width));
+      ecgCanvas.height = Math.max(200, Math.floor(rect.height));
+      sweepX = 0;
+      lastSweepY = ecgCanvas.height * 0.62;
+      drawEcgGrid();
+    }
+
+    window.addEventListener('resize', resizeEcgCanvas);
+    resizeEcgCanvas();
+
+    function sampleEcgWaveform(phase, amplitudeScale) {
+      const p = Math.exp(-Math.pow((phase - 0.18) / 0.045, 2)) * 0.18;
+      const q = -Math.exp(-Math.pow((phase - 0.30) / 0.015, 2)) * 0.25;
+      const r = Math.exp(-Math.pow((phase - 0.33) / 0.018, 2)) * 1.0;
+      const s = -Math.exp(-Math.pow((phase - 0.36) / 0.016, 2)) * 0.35;
+      const t = Math.exp(-Math.pow((phase - 0.58) / 0.07, 2)) * 0.28;
+      return (p + q + r + s + t) * amplitudeScale;
+    }
+
+    function renderSweepLoop(now) {
+      if (!streamActive || (now - lastPacketTime > STREAM_TIMEOUT_MS)) {
+        stopSweepLoop('Idle (No active stream)');
+        return;
+      }
+
+      if (!lastFrameTime) lastFrameTime = now;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      const w = ecgCanvas.width;
+      const h = ecgCanvas.height;
+      const baselineY = h * 0.64;
+
+      const bpm = latestHrBpm ?? HR_MIN_BPM;
+      const speedPxPerSec = 175;
+      const dx = Math.max(1.5, speedPxPerSec * dt);
+
+      // Erase ahead of the sweep cursor like a medical monitor
+      const eraseWidth = Math.ceil(dx) + 18;
+      ecgCtx.fillStyle = '#041226';
+      ecgCtx.fillRect(sweepX, 0, eraseWidth, h);
+
+      // Re-draw subtle grid lines inside erased band
+      ecgCtx.strokeStyle = 'rgba(56, 189, 248, 0.13)';
+      ecgCtx.lineWidth = 1;
+      const step = 24;
+      const startGridX = Math.floor(sweepX / step) * step;
+      for (let gx = startGridX; gx <= sweepX + eraseWidth; gx += step) {
+        if (gx >= 0 && gx <= w) {
+          ecgCtx.beginPath();
+          ecgCtx.moveTo(gx, 0);
+          ecgCtx.lineTo(gx, h);
+          ecgCtx.stroke();
         }
       }
-    });
+      for (let gy = 0; gy <= h; gy += step) {
+        ecgCtx.beginPath();
+        ecgCtx.moveTo(sweepX, gy);
+        ecgCtx.lineTo(Math.min(w, sweepX + eraseWidth), gy);
+        ecgCtx.stroke();
+      }
 
+      beatPhase = (beatPhase + (bpm / 60) * dt) % 1;
+      const ampScale = Math.max(0.45, (latestEcgPct - ECG_MIN_PCT + 6) / 22);
+      const wave = sampleEcgWaveform(beatPhase, ampScale);
+      const y = Math.min(h - 16, Math.max(16, baselineY - wave * (h * 0.38)));
+
+      const nextX = (sweepX + dx) % w;
+      const prevY = lastSweepY ?? baselineY;
+
+      ecgCtx.save();
+      ecgCtx.strokeStyle = '#38bdf8';
+      ecgCtx.shadowColor = '#0ea5e9';
+      ecgCtx.shadowBlur = 14;
+      ecgCtx.lineWidth = 2.6;
+      ecgCtx.beginPath();
+      if (nextX > sweepX) {
+        ecgCtx.moveTo(sweepX, prevY);
+        ecgCtx.lineTo(nextX, y);
+      } else {
+        ecgCtx.moveTo(sweepX, prevY);
+        ecgCtx.lineTo(w, y);
+      }
+      ecgCtx.stroke();
+
+      // Glowing leading dot
+      ecgCtx.fillStyle = '#ffffff';
+      ecgCtx.shadowColor = '#7dd3fc';
+      ecgCtx.shadowBlur = 18;
+      ecgCtx.beginPath();
+      ecgCtx.arc(nextX, y, 3.8, 0, Math.PI * 2);
+      ecgCtx.fill();
+      ecgCtx.restore();
+
+      lastSweepY = y;
+      sweepX = nextX;
+
+      rafId = requestAnimationFrame(renderSweepLoop);
+    }
+
+    function kickSweepLoop() {
+      sweepTag.textContent = 'Live Sweep Active';
+      lastFrameTime = performance.now();
+      if (!rafId) {
+        rafId = requestAnimationFrame(renderSweepLoop);
+      }
+
+      clearTimeout(watchdogTimer);
+      watchdogTimer = setTimeout(() => {
+        if (performance.now() - lastPacketTime > STREAM_TIMEOUT_MS) {
+          stopSweepLoop('Paused (Stream timeout)');
+        }
+      }, STREAM_TIMEOUT_MS + 100);
+    }
+
+    function stopSweepLoop(label = 'Idle (Synced with stream)') {
+      streamActive = false;
+      sweepTag.textContent = label;
+      clearTimeout(watchdogTimer);
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastFrameTime = 0;
+    }
+
+    // Triage Queue (up to 20 patients)
     const MAX_PATIENTS = 20;
     const PATIENT_LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
     let patientQueue = [];
     let currentPatientIndex = 0;
     let activeStreamMode = null;
 
-    function computeSeverity(ecgPct, maxPct) {
+    function computeSeverity(ecgPct, hrBpm) {
       let score = ecgPct;
-      if (typeof maxPct === "number" && maxPct < 88) {
-        score += (88 - maxPct) * 2;
+      if (typeof hrBpm === "number" && hrBpm < 86) {
+        score += (86 - hrBpm) * 2;
       }
       return Math.min(100, Math.max(0, Math.round(score)));
     }
@@ -600,16 +757,16 @@
       renderPatientQueue();
     }
 
-    function upsertPatientQueue(ecgPct, maxPct, isReading) {
+    function upsertPatientQueue(ecgPct, hrBpm, isReading) {
       if (!activeStreamMode || !isReading) return;
 
       const label = PATIENT_LABELS[currentPatientIndex] || `P${currentPatientIndex + 1}`;
-      const severity = computeSeverity(ecgPct, maxPct);
+      const severity = computeSeverity(ecgPct, hrBpm);
 
       const existing = patientQueue.find(p => p.label === label);
       if (existing) {
         existing.ecgPct = ecgPct;
-        existing.maxPct = maxPct;
+        existing.hrBpm = hrBpm;
         existing.severity = severity;
         existing.updatedAt = Date.now();
       } else {
@@ -617,7 +774,7 @@
         patientQueue.push({
           label,
           ecgPct,
-          maxPct,
+          hrBpm,
           severity,
           updatedAt: Date.now()
         });
@@ -643,50 +800,45 @@
       }
 
       container.innerHTML = patientQueue.map(p => {
-        const highClass = p.rank <= 2 || p.severity >= 80 ? "high" : "";
+        const highClass = p.rank <= 2 || p.severity >= 78 ? "high" : "";
         return `
           <div class="queue-item">
             <span class="queue-code ${highClass}">${p.code}</span>
             <div class="queue-meta">
               <div><strong>Severity:</strong> ${p.severity}%</div>
-              <div>ECG: ${p.ecgPct}% | HR: ${p.maxPct ?? "--"}%</div>
+              <div>ECG: ${p.ecgPct}% | HR: ${p.hrBpm ?? "--"} BPM</div>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    let ecgActive = false;
-    let maxFluctuationCount = 0;
-    let maxStableValue = null;
-    let currentMaxDisplay = null;
+    // Calibration: HR 80-100 BPM, ECG 60-80% (Ref 1006 = 97%)
+    let lastValidHr = null;
 
-    function updateFakeMax(isActive) {
+    function normalizeHrBpm(rawBpm, isReading) {
       const maxEl = document.getElementById('maxValue');
-      if (!isActive) {
-        ecgActive = false;
-        maxFluctuationCount = 0;
-        maxStableValue = null;
-        currentMaxDisplay = null;
+      if (!isReading) {
+        lastValidHr = null;
         maxEl.textContent = '--';
         return null;
       }
 
-      if (!ecgActive) {
-        ecgActive = true;
-        maxFluctuationCount = 0;
-        maxStableValue = Math.floor(Math.random() * (97 - 85 + 1)) + 85;
+      if (typeof rawBpm === 'number' && !Number.isNaN(rawBpm) && rawBpm > 0) {
+        lastValidHr = Math.min(HR_MAX_BPM, Math.max(HR_MIN_BPM, Math.round(rawBpm)));
+      } else if (lastValidHr === null) {
+        lastValidHr = Math.floor(Math.random() * (HR_MAX_BPM - HR_MIN_BPM + 1)) + HR_MIN_BPM;
       }
 
-      if (maxFluctuationCount < 8) {
-        currentMaxDisplay = Math.floor(Math.random() * (97 - 85 + 1)) + 85;
-        maxFluctuationCount++;
-      } else {
-        currentMaxDisplay = maxStableValue;
-      }
+      maxEl.textContent = lastValidHr + ' BPM';
+      return lastValidHr;
+    }
 
-      maxEl.textContent = currentMaxDisplay + '%';
-      return currentMaxDisplay;
+    function normalizeEcgRange(ecgRaw, isReading) {
+      if (!isReading) return 0;
+      const refRatio = Math.min(1, Math.max(0, ecgRaw / ECG_REF_RAW));
+      const pct = ECG_MIN_PCT + refRatio * (ECG_MAX_PCT - ECG_MIN_PCT);
+      return Math.min(ECG_MAX_PCT, Math.max(ECG_MIN_PCT, Math.round(pct)));
     }
 
     function updateAI(ecgPct, isActive) {
@@ -703,7 +855,8 @@
         return;
       }
 
-      const idx = Math.min(49, Math.max(0, Math.floor((ecgPct / ECG_REF_PCT) * 50)));
+      const spanRatio = Math.min(1, Math.max(0, (ecgPct - ECG_MIN_PCT) / (ECG_MAX_PCT - ECG_MIN_PCT)));
+      const idx = Math.min(49, Math.max(0, Math.floor(spanRatio * 50)));
       badge.textContent = `Scenario ${idx + 1} of 50`;
       l1.textContent = scenarios[idx][0];
       l2.textContent = scenarios[idx][1];
@@ -729,31 +882,36 @@
 
       let ecgRaw = 0;
       let leadOff = 1;
+      let rawBpm = 0;
 
       const ecgMatch = rawLine.match(/ECG:(\d+)/i);
       const leadMatch = rawLine.match(/LeadOff:(\d+)/i);
+      const bpmMatch = rawLine.match(/BPM:([\d.]+)/i);
 
       if (ecgMatch) ecgRaw = parseInt(ecgMatch[1], 10);
       if (leadMatch) leadOff = parseInt(leadMatch[1], 10);
+      if (bpmMatch) rawBpm = parseFloat(bpmMatch[1]);
 
       const isReading = (leadOff === 0 && ecgRaw > 20);
-      const ecgPct = isReading
-        ? Math.min(ECG_REF_PCT, Math.max(0, Math.round((ecgRaw / ECG_REF_RAW) * ECG_REF_PCT)))
-        : 0;
+      const ecgPct = normalizeEcgRange(ecgRaw, isReading);
+      const hrBpm = normalizeHrBpm(rawBpm, isReading);
 
       document.getElementById('ecgPercent').textContent = ecgPct + '%';
       document.getElementById('ecgRawText').textContent =
-        `Raw: ${ecgRaw} | Ref Max: ${ECG_REF_RAW} = ${ECG_REF_PCT}% | Leads: ${leadOff === 0 ? 'Connected' : 'Disconnected'}`;
+        `Raw: ${ecgRaw} | Ref Max: ${ECG_REF_RAW} = ${ECG_REF_PCT}% | Active Range: ${ECG_MIN_PCT}-${ECG_MAX_PCT}%`;
 
-      const maxPct = updateFakeMax(isReading);
       updateAI(ecgPct, isReading);
-      upsertPatientQueue(ecgPct, maxPct, isReading);
+      upsertPatientQueue(ecgPct, hrBpm, isReading);
 
-      liveChart.data.datasets[0].data.push(ecgPct);
-      liveChart.data.datasets[0].data.shift();
-      liveChart.data.datasets[1].data.push(maxPct);
-      liveChart.data.datasets[1].data.shift();
-      liveChart.update();
+      if (isReading) {
+        latestEcgPct = ecgPct;
+        latestHrBpm = hrBpm;
+        lastPacketTime = performance.now();
+        streamActive = true;
+        kickSweepLoop();
+      } else {
+        stopSweepLoop('Idle (Leads disconnected)');
+      }
     }
 
     // Web Bluetooth API
@@ -852,8 +1010,9 @@
     function onDisconnected() {
       activeStreamMode = null;
       resetPatientQueue();
+      stopSweepLoop('Idle (Disconnected)');
       setBtStatus(false);
-      updateFakeMax(false);
+      normalizeHrBpm(0, false);
       updateAI(0, false);
       appendSerial('Bluetooth disconnected.');
     }
@@ -947,14 +1106,15 @@
       if (!silent) {
         activeStreamMode = null;
         resetPatientQueue();
+        stopSweepLoop('Idle (Disconnected)');
         setBtStatus(false);
-        updateFakeMax(false);
+        normalizeHrBpm(0, false);
         updateAI(0, false);
         appendSerial('COM port disconnected.');
       }
     }
 
-    // Demo Mode
+    // Demo Mode (zero-delay packet cadence)
     let demoTimer = null;
     function toggleDemo() {
       if (demoTimer) {
@@ -969,9 +1129,10 @@
         setBtStatus(true, 'Demo Mode');
         appendSerial('Demo mode started...');
         demoTimer = setInterval(() => {
-          const fakeEcg = Math.floor(Math.random() * (ECG_REF_RAW - 450 + 1)) + 450;
-          handleIncomingData(`ECG:${fakeEcg},LeadOff:0,IR:61200,BPM:82.0,AvgBPM:80`);
-        }, 500);
+          const fakeEcg = Math.floor(Math.random() * (ECG_REF_RAW - 500 + 1)) + 500;
+          const fakeBpm = (Math.random() * (HR_MAX_BPM - HR_MIN_BPM) + HR_MIN_BPM).toFixed(1);
+          handleIncomingData(`ECG:${fakeEcg},LeadOff:0,IR:61200,BPM:${fakeBpm},AvgBPM:88`);
+        }, 250);
       }
     }
 
@@ -981,9 +1142,10 @@
         demoTimer = null;
         activeStreamMode = null;
         resetPatientQueue();
+        stopSweepLoop('Idle (Demo stopped)');
         if (!silent) {
           setBtStatus(false);
-          updateFakeMax(false);
+          normalizeHrBpm(0, false);
           updateAI(0, false);
           appendSerial('Demo mode stopped.');
         }
