@@ -454,7 +454,7 @@
 
         <div class="card metric-card">
           <div class="metric-title">ECG Sensor Reading</div>
-          <div id="ecgPercent" class="metric-value">0</div>
+          <div id="ecgPercent" class="metric-value">0%</div>
           <div id="ecgRawText" class="metric-sub">No incoming reading</div>
         </div>
       </div>
@@ -513,8 +513,12 @@
   </footer>
 
   <script>
+    const ECG_MIN_RAW = 100;
+    const ECG_MAX_RAW = 1023;
     const ECG_REF_RAW = 1006;
     const ECG_REF_PCT = 97;
+    const HR_MIN_BPM = 80;
+    const HR_MAX_BPM = 100;
     const STREAM_TIMEOUT_MS = 1800;
 
     const scenarios = [
@@ -578,6 +582,24 @@
       leadOff: 1,
       updatedAt: 0
     };
+
+    function ecgRawToPercent(ecgRaw) {
+      const clampedRaw = Math.min(ECG_MAX_RAW, Math.max(ECG_MIN_RAW, ecgRaw));
+      if (clampedRaw >= ECG_REF_RAW) {
+        const extraRatio = (clampedRaw - ECG_REF_RAW) / (ECG_MAX_RAW - ECG_REF_RAW);
+        return Math.min(100, Math.round(ECG_REF_PCT + extraRatio * (100 - ECG_REF_PCT)));
+      }
+      const ratio = (clampedRaw - ECG_MIN_RAW) / (ECG_REF_RAW - ECG_MIN_RAW);
+      return Math.min(ECG_REF_PCT, Math.max(0, Math.round(ratio * ECG_REF_PCT)));
+    }
+
+    function deriveHrFromEcg(rawBpm, ecgPct) {
+      if (typeof rawBpm === 'number' && !Number.isNaN(rawBpm) && rawBpm > 0) {
+        return Math.min(HR_MAX_BPM, Math.max(HR_MIN_BPM, Math.round(rawBpm)));
+      }
+      const ratio = Math.min(1, Math.max(0, ecgPct / 100));
+      return Math.round(HR_MIN_BPM + ratio * (HR_MAX_BPM - HR_MIN_BPM));
+    }
 
     const ecgCanvas = document.getElementById('ecgCanvas');
     const ecgCtx = ecgCanvas.getContext('2d');
@@ -651,7 +673,7 @@
       const h = ecgCanvas.height;
       const baselineY = h * 0.64;
 
-      const bpm = liveReading.hrBpm > 0 ? liveReading.hrBpm : 80;
+      const bpm = liveReading.hrBpm > 0 ? liveReading.hrBpm : HR_MIN_BPM;
       const speedPxPerSec = 175;
       const dx = Math.max(1.5, speedPxPerSec * dt);
 
@@ -750,7 +772,7 @@
 
       document.getElementById('maxValue').textContent = '0';
       document.getElementById('hrSubText').textContent = 'No incoming reading';
-      document.getElementById('ecgPercent').textContent = '0';
+      document.getElementById('ecgPercent').textContent = '0%';
       document.getElementById('ecgRawText').textContent = 'No incoming reading';
       updateAI(0, false);
     }
@@ -804,14 +826,14 @@
         severity
       });
 
-      patientQueue.sort((a, b) => b.severity - a.severity || b.ecgRaw - a.ecgRaw);
+      patientQueue.sort((a, b) => b.severity - a.severity || b.ecgPct - a.ecgPct);
       patientQueue.forEach((p, idx) => {
         p.rank = idx + 1;
         p.code = `${p.label}${p.rank}`;
       });
 
       renderPatientQueue();
-      setQueueFeedback(`Captured Patient ${label} (ECG: ${liveReading.ecgRaw}, HR: ${liveReading.hrBpm} BPM) and re-ranked queue.`);
+      setQueueFeedback(`Captured Patient ${label} (ECG: ${liveReading.ecgPct}%, HR: ${liveReading.hrBpm} BPM) and re-ranked queue.`);
       appendSerial(`Captured Patient ${label} -> Severity ${severity}%`);
     }
 
@@ -839,7 +861,7 @@
             <span class="queue-code ${highClass}">${p.code}</span>
             <div class="queue-meta">
               <div><strong>Severity:</strong> ${p.severity}%</div>
-              <div>ECG: ${p.ecgRaw} | HR: ${p.hrBpm} BPM</div>
+              <div>ECG: ${p.ecgPct}% | HR: ${p.hrBpm} BPM</div>
             </div>
           </div>
         `;
@@ -860,7 +882,7 @@
         return;
       }
 
-      const ratio = Math.min(1, Math.max(0, ecgPct / ECG_REF_PCT));
+      const ratio = Math.min(1, Math.max(0, ecgPct / 100));
       const idx = Math.min(49, Math.max(0, Math.floor(ratio * 50)));
       badge.textContent = `Scenario ${idx + 1} of 50`;
       l1.textContent = scenarios[idx][0];
@@ -897,7 +919,7 @@
       if (leadMatch) leadOff = parseInt(leadMatch[1], 10);
       if (bpmMatch) rawBpm = parseFloat(bpmMatch[1]);
 
-      const isReading = (leadOff === 0 && ecgRaw > 20);
+      const isReading = (leadOff === 0 && ecgRaw >= ECG_MIN_RAW);
 
       if (!isReading) {
         stopSweepLoop('Idle (Leads disconnected)');
@@ -905,20 +927,20 @@
         return;
       }
 
-      const ecgPct = Math.min(ECG_REF_PCT, Math.max(0, Math.round((ecgRaw / ECG_REF_RAW) * ECG_REF_PCT)));
-      const hrDisplay = rawBpm > 0 ? Math.round(rawBpm) : 0;
+      const ecgPct = ecgRawToPercent(ecgRaw);
+      const hrBpm = deriveHrFromEcg(rawBpm, ecgPct);
 
       liveReading.hasReading = true;
       liveReading.ecgRaw = ecgRaw;
       liveReading.ecgPct = ecgPct;
-      liveReading.hrBpm = hrDisplay;
+      liveReading.hrBpm = hrBpm;
       liveReading.leadOff = leadOff;
       liveReading.updatedAt = performance.now();
 
-      document.getElementById('maxValue').textContent = hrDisplay > 0 ? `${hrDisplay}` : '0';
-      document.getElementById('hrSubText').textContent = hrDisplay > 0 ? 'BPM' : 'No incoming reading';
-      document.getElementById('ecgPercent').textContent = `${ecgRaw}`;
-      document.getElementById('ecgRawText').textContent = `Leads: Connected`;
+      document.getElementById('maxValue').textContent = `${hrBpm}`;
+      document.getElementById('hrSubText').textContent = 'BPM';
+      document.getElementById('ecgPercent').textContent = `${ecgPct}%`;
+      document.getElementById('ecgRawText').textContent = 'Leads: Connected';
 
       updateAI(ecgPct, true);
 
@@ -1137,8 +1159,8 @@
         setBtStatus(true, 'Demo Mode');
         appendSerial('Demo mode started...');
         demoTimer = setInterval(() => {
-          const fakeEcg = Math.floor(Math.random() * (ECG_REF_RAW - 500 + 1)) + 500;
-          const fakeBpm = Math.floor(Math.random() * (100 - 80 + 1)) + 80;
+          const fakeEcg = Math.floor(Math.random() * (ECG_REF_RAW - ECG_MIN_RAW + 1)) + ECG_MIN_RAW;
+          const fakeBpm = Math.floor(Math.random() * (HR_MAX_BPM - HR_MIN_BPM + 1)) + HR_MIN_BPM;
           handleIncomingData(`ECG:${fakeEcg},LeadOff:0,IR:61200,BPM:${fakeBpm},AvgBPM:${fakeBpm}`);
         }, 250);
       }
